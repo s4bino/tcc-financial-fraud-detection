@@ -11,6 +11,19 @@
 \usepackage{graphicx}            % para inserção de gráficos
 \graphicspath{{../../results/figures/dataset/}{../../results/figures/evaluation/}{../../results/figures/theory/}} % figuras geradas por src/analysis/dataset_analysis.py, results_analysis.py e mahalanobis_figures.py
 \usepackage{listings}            % para inserção de código
+\usepackage[noend]{algpseudocode} % pseudocódigos, com a indentação marcando o fim de cada bloco
+\algrenewcommand\algorithmicrequire{\textbf{Entrada:}}
+\algrenewcommand\algorithmicensure{\textbf{Saída:}}
+\algrenewcommand\algorithmicforall{\textbf{para cada}}
+\algrenewcommand\algorithmicdo{\textbf{faça}}
+\algrenewcommand\algorithmicwhile{\textbf{enquanto}}
+\algrenewcommand\algorithmicif{\textbf{se}}
+\algrenewcommand\algorithmicthen{\textbf{então}}
+\algrenewcommand\algorithmicelse{\textbf{senão}}
+\algrenewcommand\algorithmicreturn{\textbf{retorne}}
+\floatstyle{plaintop}
+\newfloat{algoritmo}{htb!}{loa}[chapter] % ilustração do tipo algoritmo, numerada como as figuras
+\floatname{algoritmo}{Algoritmo}
 \usepackage{fancyvrb}            % para inserção de saídas de comandos
 \usepackage{longtable}           % para tabelas muito grandes
 \usepackage{comment}
@@ -332,9 +345,54 @@ A partir dessa base conceitual, o XGBoost surge como uma evolução de alto dese
 \subsection{DBSCAN*}
 \label{sec:dbscan}
 
-O DBSCAN* é um algoritmo de agrupamento que identifica padrões nos dados fundamentado na estimativa de níveis mínimos de densidade \cite{campello2015, schubert2017}. O funcionamento do modelo depende da definição de dois parâmetros principais, um raio de alcance ($\epsilon$) e um número mínimo de pontos ($m_{pts}$). Durante a análise, um objeto é classificado como um ponto central (\textit{core point}) se a quantidade de pontos presentes dentro do seu raio $\epsilon$, incluindo o próprio objeto, for igual ou superior ao limiar estabelecido por $m_{pts}$ \cite{schubert2017, campello2015}.
+O DBSCAN* é um algoritmo de agrupamento que identifica padrões nos dados fundamentado na estimativa de níveis mínimos de densidade \cite{campello2015, schubert2017}. O algoritmo recebe um conjunto de dados $X = \{x_1, \ldots, x_n\}$, com $n$ pontos descritos por vetores de atributos, e uma função $d(x_p, x_q)$ que mede a distância entre dois pontos \cite{campello2015}. O funcionamento do modelo depende da definição de dois parâmetros principais, um raio de alcance ($\epsilon$) e um número mínimo de pontos ($m_{pts}$). A vizinhança de raio $\epsilon$ de um ponto $x_p$ reúne os pontos do conjunto que estão a uma distância de no máximo $\epsilon$ dele, incluindo o próprio $x_p$ (Equação~\ref{eq:vizinhanca}) \cite{campello2015}.
 
-A premissa fundamental do algoritmo é localizar regiões contínuas que satisfaçam essa densidade mínima, isolando-as de áreas mais esparsas do conjunto de dados \cite{schubert2017}. No DBSCAN*, os \textit{clusters} são formados apenas por pontos centrais. Dois pontos centrais contidos no raio $\epsilon$ um do outro são diretamente alcançáveis e pertencem ao mesmo \textit{cluster}, que se expande de forma transitiva para englobar os demais pontos centrais alcançáveis a partir dos seus membros. Os pontos que não são centrais são rotulados como ruído (\textit{noise}) \cite{campello2015}.
+\begin{equation}
+    N_\epsilon(x_p) = \{x \in X \mid d(x, x_p) \le \epsilon\}
+    \label{eq:vizinhanca}
+\end{equation}
+
+Um ponto é classificado como ponto central (\textit{core point}) se a sua vizinhança de raio $\epsilon$ contém pelo menos $m_{pts}$ pontos, e como ruído (\textit{noise}) caso contrário \cite{schubert2017, campello2015}.
+
+A premissa fundamental do algoritmo é localizar regiões contínuas que satisfaçam essa densidade mínima, isolando-as de áreas mais esparsas do conjunto de dados \cite{schubert2017}. No DBSCAN*, os \textit{clusters} são formados apenas por pontos centrais. Dois pontos centrais são diretamente alcançáveis quando cada um está na vizinhança de raio $\epsilon$ do outro, e são conectados por densidade quando são alcançáveis direta ou transitivamente, isto é, por meio de uma sequência de pontos centrais em que cada um é diretamente alcançável a partir do anterior. Um \textit{cluster} é um subconjunto não vazio e maximal do conjunto de dados em que todo par de pontos é conectado por densidade \cite{campello2015}. Os \textit{clusters} correspondem, assim, aos componentes conexos de um grafo cujos vértices são os pontos centrais e cujas arestas ligam os pares diretamente alcançáveis, e os pontos que não são centrais são rotulados como ruído \cite{campello2015}. Nisso o DBSCAN* difere do DBSCAN original, que também atribui aos \textit{clusters} os pontos de borda (\textit{border points}), pontos que não são centrais, mas estão na vizinhança de algum ponto central \cite{schubert2017, campello2015}. No DBSCAN*, esses pontos são ruído, já que a densidade estimada deles fica abaixo do limiar que define os \textit{clusters} \cite{campello2015}.
+
+O algoritmo original do DBSCAN percorre os pontos da base em sequência e ignora os que já têm rótulo. Para cada ponto ainda sem rótulo, consulta a sua vizinhança e, se o ponto não é central, rotula-o como ruído. Se o ponto é central, inicia um novo \textit{cluster} e o expande a partir de um conjunto de sementes, formado inicialmente pelos vizinhos do ponto. Cada semente ainda sem rótulo tem a sua vizinhança consultada e recebe um rótulo, e, se ela também é central, os seus vizinhos entram no conjunto de sementes, até que ele se esgote \cite{schubert2017}. Como cada ponto recebe um rótulo logo após a sua consulta, cada ponto passa por uma única consulta de vizinhança, e, quando cada consulta percorre toda a base, o tempo de execução cresce com o quadrado do número de pontos \cite{schubert2017}. O Algoritmo~\ref{alg:dbscan} apresenta esse procedimento adaptado ao DBSCAN*, em que uma semente só recebe o rótulo do \textit{cluster} quando é central, e as demais são rotuladas como ruído.
+
+\begin{algoritmo}[htb]
+    \caption{DBSCAN*.}
+    \label{alg:dbscan}
+    \small\setstretch{1}
+    \begin{algorithmic}[1]
+        \Require conjunto de dados $X$, raio $\epsilon$, número mínimo de pontos $m_{pts}$ e distância $d$
+        \Ensure rótulo de cada ponto, com o número do seu \textit{cluster} ou ruído
+        \State $c \gets 0$ e $\text{rótulo}(x) \gets \text{indefinido}$ para todo $x \in X$
+        \ForAll{$x_p \in X$}
+            \If{$\text{rótulo}(x_p) = \text{indefinido}$}
+                \State $N \gets N_\epsilon(x_p)$ \Comment{Equação~\ref{eq:vizinhanca}}
+                \If{$|N| < m_{pts}$}
+                    \State $\text{rótulo}(x_p) \gets \text{ruído}$
+                \Else
+                    \State $c \gets c + 1$ e $\text{rótulo}(x_p) \gets c$ \Comment{novo \textit{cluster}}
+                    \State $S \gets N \setminus \{x_p\}$ \Comment{conjunto de sementes}
+                    \While{$S \neq \emptyset$}
+                        \State retire um ponto $x_q$ de $S$
+                        \If{$\text{rótulo}(x_q) = \text{indefinido}$}
+                            \State $N \gets N_\epsilon(x_q)$
+                            \If{$|N| < m_{pts}$}
+                                \State $\text{rótulo}(x_q) \gets \text{ruído}$
+                            \Else
+                                \State $\text{rótulo}(x_q) \gets c$ e $S \gets S \cup N$
+                            \EndIf
+                        \EndIf
+                    \EndWhile
+                \EndIf
+            \EndIf
+        \EndFor
+        \State \Return rótulo
+    \end{algorithmic}
+    \par\vspace{2mm}
+    {\centering\small Fonte: Adaptado de \citeonline{schubert2017} e \citeonline{campello2015}.\par}
+\end{algoritmo}
 
 \subsection{HDBSCAN*}
 \label{sec:hdbscan}
@@ -350,9 +408,94 @@ A principal diferença do HDBSCAN* em relação ao DBSCAN* está no tratamento d
 
 em que $d(x_p, x_q)$ é a distância entre os vetores de atributos dos dois pontos, dada pela função de distância escolhida para os dados, como a euclidiana ou a de Mahalanobis (Seção~\ref{sec:mahalanobis}), a mesma que define os vizinhos no cálculo da distância núcleo \cite{campello2015}.
 
-Essas distâncias definem o grafo de alcançabilidade mútua, um grafo completo cujos vértices são os pontos do conjunto de dados e cujas arestas têm como peso a distância de alcançabilidade mútua entre eles \cite{campello2015}. Esse grafo é conceitual e não precisa ser materializado, pois os pesos das arestas são calculados sob demanda para a obtenção da sua árvore geradora mínima \cite{neto2022}. As arestas dessa árvore são então removidas em ordem decrescente de peso, o que equivale a reduzir progressivamente o raio $\epsilon$. A cada remoção, os componentes conectados de pontos centrais formam os \textit{clusters}, e os demais pontos passam a ser ruído \cite{campello2015}. Dessa forma, enquanto o DBSCAN* produz um único agrupamento para o raio escolhido, o HDBSCAN* produz uma hierarquia que reúne todos os agrupamentos que o DBSCAN* obteria para o valor de $m_{pts}$ e para qualquer $\epsilon \in [0, \infty)$ \cite{campello2015}.
+Essas distâncias definem o grafo de alcançabilidade mútua, um grafo completo cujos vértices são os pontos do conjunto de dados e cujas arestas têm como peso a distância de alcançabilidade mútua entre eles \cite{campello2015}. Ao remover desse grafo as arestas de peso maior que um raio $\epsilon$, os componentes conexos de pontos centrais que restam são os \textit{clusters} que o DBSCAN* obtém com esse raio e com o mesmo $m_{pts}$, e os demais pontos são ruído. Remover as arestas em ordem decrescente de peso produz, portanto, todos esses agrupamentos de forma aninhada \cite{campello2015}. Um modo eficiente de obter essa hierarquia é remover as arestas da árvore geradora mínima do grafo \apud{jain1988}{campello2015}, o grafo acíclico que conecta todos os vértices com a menor soma possível dos pesos das arestas \cite{thompson2024}. O grafo de alcançabilidade mútua é conceitual e não precisa ser materializado, pois os pesos das arestas são calculados sob demanda para a obtenção da sua árvore geradora mínima \cite{neto2022}. Desse modo, o algoritmo de Prim constrói a árvore em tempo proporcional ao quadrado do número de pontos \cite{campello2015}.
 
-Para obter uma partição única, os \textit{clusters} são extraídos da hierarquia por um critério de estabilidade, segundo o qual os \textit{clusters} mais proeminentes tendem a persistir por uma faixa maior de densidades \cite{campello2013b, campello2015}. Nesse processo, componentes com menos pontos que um tamanho mínimo de \textit{cluster}, $m_{clSize}$, são considerados espúrios e rotulados como ruído \cite{campello2015}.
+Os componentes conexos da árvore, porém, não indicam o raio abaixo do qual um ponto isolado deixa de ser central e passa a ser ruído. Para representar esse nível, a árvore é estendida com uma aresta de cada ponto para ele mesmo, cujo peso é a distância núcleo do ponto \cite{campello2015}. Pela Equação~\ref{eq:mrd}, esse peso não supera o das demais arestas do ponto \cite{campello2015}, de modo que um ponto só fica sem arestas quando o raio cai abaixo da sua distância núcleo.
+
+A hierarquia é obtida removendo as arestas da árvore estendida em ordem decrescente de peso, com as arestas de mesmo peso removidas ao mesmo tempo, o que equivale a reduzir progressivamente o raio $\epsilon$, igual ao peso das arestas removidas em cada nível. No primeiro nível, todos os pontos pertencem a um único \textit{cluster}, a raiz da hierarquia. Após cada remoção, cada componente conexo que ainda tem alguma aresta forma um \textit{cluster}, e cada ponto isolado e sem arestas passa a ser ruído \cite{campello2015}. Dessa forma, enquanto o DBSCAN* produz um único agrupamento para o raio escolhido, o HDBSCAN* produz uma hierarquia que reúne todos os agrupamentos que o DBSCAN* obteria para o valor de $m_{pts}$ e para qualquer $\epsilon \in [0, \infty)$ \cite{campello2015}.
+
+Nessa hierarquia, porém, a saída de um único ponto já cria um novo nível, enquanto as mudanças mais significativas ocorrem quando um \textit{cluster} se divide de fato ou desaparece. Para simplificá-la, após cada remoção, cada \textit{cluster} que continha alguma das arestas removidas é examinado pelos componentes conexos em que os seus pontos ficam divididos. Um componente é espúrio quando tem menos pontos que um tamanho mínimo de \textit{cluster}, $m_{clSize}$, ou, se $m_{clSize}$ vale 1, quando é um ponto isolado e sem arestas, e os pontos dos componentes espúrios passam a ser ruído. Se todos os componentes de um \textit{cluster} são espúrios, o \textit{cluster} desaparece. Se apenas um deles não é espúrio, ele mantém o rótulo do \textit{cluster}, que apenas encolheu. Se dois ou mais não são espúrios, cada um recebe um novo rótulo, e o \textit{cluster} se divide em \textit{clusters} filhos \cite{campello2015}. O Algoritmo~\ref{alg:hdbscan} resume a construção da hierarquia simplificada.
+
+\begin{algoritmo}[htb]
+    \caption{Construção da hierarquia do HDBSCAN*.}
+    \label{alg:hdbscan}
+    \small\setstretch{1}
+    \begin{algorithmic}[1]
+        \Require conjunto de dados $X$, número mínimo de pontos $m_{pts}$, tamanho mínimo de \textit{cluster} $m_{clSize}$ e distância $d$
+        \Ensure hierarquia de \textit{clusters}, com o raio em que cada \textit{cluster} surge e o raio em que cada ponto deixa cada \textit{cluster}
+        \ForAll{$x_p \in X$}
+            \State $d_{core}(x_p) \gets$ distância de $x_p$ ao seu $m_{pts}$-ésimo vizinho mais próximo, contando $x_p$
+        \EndFor
+        \State $T \gets$ árvore geradora mínima do grafo de alcançabilidade mútua \Comment{Equação~\ref{eq:mrd}}
+        \ForAll{$x_p \in X$}
+            \State acrescente a $T$ uma aresta de $x_p$ para $x_p$, com peso $d_{core}(x_p)$
+        \EndFor
+        \State atribua todos os pontos ao \textit{cluster} raiz
+        \ForAll{valor distinto $\epsilon$ dos pesos das arestas de $T$, em ordem decrescente}
+            \State remova de $T$ as arestas de peso $\epsilon$
+            \ForAll{\textit{cluster} $C$ que continha alguma das arestas removidas}
+                \State $K \gets$ componentes conexos de $T$ formados pelos pontos de $C$
+                \State os pontos dos componentes espúrios de $K$ deixam $C$ no raio $\epsilon$ e passam a ser ruído
+                \If{dois ou mais componentes de $K$ não são espúrios}
+                    \State cada um deles forma um \textit{cluster} filho de $C$, que surge no raio $\epsilon$
+                    \State os pontos desses componentes deixam $C$ no raio $\epsilon$
+                \EndIf
+            \EndFor
+        \EndFor
+        \State \Return a hierarquia
+    \end{algorithmic}
+    \par\vspace{2mm}
+    {\centering\small Fonte: Adaptado de \citeonline{campello2015}.\par}
+\end{algoritmo}
+
+Para obter uma partição única, os \textit{clusters} são extraídos da hierarquia por um critério de estabilidade, segundo o qual os \textit{clusters} mais proeminentes tendem a persistir por uma faixa maior de densidades \cite{campello2013b, campello2015}. Como a densidade associada a cada raio é o seu inverso, a estabilidade de um \textit{cluster} $C_i$ soma, sobre os seus pontos, a faixa de densidades em que cada ponto pertence a ele (Equação~\ref{eq:estabilidade}) \cite{campello2015}.
+
+\begin{equation}
+    S(C_i) = \sum_{x_j \in C_i} \big(\lambda_{max}(x_j, C_i) - \lambda_{min}(C_i)\big)
+    \label{eq:estabilidade}
+\end{equation}
+
+em que $\lambda_{min}(C_i)$ é a densidade em que $C_i$ surge, inversa do raio em que ele surge, e $\lambda_{max}(x_j, C_i)$ é a densidade acima da qual o ponto $x_j$ deixa de pertencer a $C_i$, por passar a ser ruído ou a pertencer a um \textit{cluster} filho, inversa do raio em que $x_j$ deixa $C_i$ \cite{campello2015}. Os pontos de $C_i$ são os que pertencem a ele no raio em que ele surge. A partição escolhida maximiza a soma das estabilidades dos \textit{clusters} selecionados, com exatamente um \textit{cluster} selecionado em cada caminho de uma folha até a raiz da hierarquia, já que cada ponto recebe um único rótulo. A raiz, que representa todo o conjunto de dados, não é considerada um \textit{cluster} válido \cite{campello2015}.
+
+Esse problema é resolvido por programação dinâmica. A hierarquia é percorrida dos níveis mais profundos para a raiz, e, em cada \textit{cluster}, decide-se entre selecioná-lo ou manter a melhor seleção já encontrada entre os seus descendentes. Para isso, propaga-se a estabilidade total $\hat{S}(C_i)$ dos \textit{clusters} selecionados na subárvore de $C_i$ (Equação~\ref{eq:estabilidade-total}) \cite{campello2015}.
+
+\begin{equation}
+    \hat{S}(C_i) =
+    \begin{cases}
+        S(C_i), & \text{se } C_i \text{ é uma folha} \\
+        \max\Big\{S(C_i),\ \sum_{C_l \in F(C_i)} \hat{S}(C_l)\Big\}, & \text{caso contrário}
+    \end{cases}
+    \label{eq:estabilidade-total}
+\end{equation}
+
+em que $F(C_i)$ é o conjunto dos \textit{clusters} filhos de $C_i$. Se a estabilidade de $C_i$ é menor que a soma das estabilidades totais dos filhos, $C_i$ é descartado, e, caso contrário, $C_i$ é selecionado e os \textit{clusters} abaixo dele são descartados. Ao final, os pontos de cada \textit{cluster} selecionado recebem o seu rótulo, e os demais pontos são ruído \cite{campello2015}. O Algoritmo~\ref{alg:extracao} apresenta essa extração.
+
+\begin{algoritmo}[htb]
+    \caption{Extração dos \textit{clusters} da hierarquia do HDBSCAN*.}
+    \label{alg:extracao}
+    \small\setstretch{1}
+    \begin{algorithmic}[1]
+        \Require hierarquia de \textit{clusters} construída pelo Algoritmo~\ref{alg:hdbscan}
+        \Ensure rótulo de cada ponto, com o seu \textit{cluster} ou ruído
+        \State selecione todos os \textit{clusters}, exceto a raiz
+        \ForAll{\textit{cluster} $C_i$, exceto a raiz, dos níveis mais profundos para a raiz}
+            \State calcule $S(C_i)$ \Comment{Equação~\ref{eq:estabilidade}}
+            \If{$C_i$ é uma folha}
+                \State $\hat{S}(C_i) \gets S(C_i)$
+            \ElsIf{$S(C_i) < \sum_{C_l \in F(C_i)} \hat{S}(C_l)$}
+                \State $\hat{S}(C_i) \gets \sum_{C_l \in F(C_i)} \hat{S}(C_l)$ e desfaça a seleção de $C_i$
+            \Else
+                \State $\hat{S}(C_i) \gets S(C_i)$ e desfaça a seleção dos \textit{clusters} abaixo de $C_i$
+            \EndIf
+        \EndFor
+        \ForAll{$x \in X$}
+            \State $\text{rótulo}(x) \gets$ \textit{cluster} selecionado que contém $x$ ou, se não houver, ruído
+        \EndFor
+        \State \Return rótulo
+    \end{algorithmic}
+    \par\vspace{2mm}
+    {\centering\small Fonte: Adaptado de \citeonline{campello2015}.\par}
+\end{algoritmo}
 
 O valor de $m_{pts}$ continua a influenciar o resultado. Valores maiores exigem mais vizinhos para que um ponto seja central, o que aumenta as distâncias núcleo e tende a formar \textit{clusters} mais suaves e possivelmente maiores, enquanto valores menores permitem \textit{clusters} mais detalhados e menores \cite{ghosh2024}. Assim, diferentes faixas de $m_{pts}$ podem levar a resultados distintos \cite{neto2021, neto2022}, o que torna necessária a busca por esse parâmetro.
 
@@ -365,7 +508,7 @@ O próprio arcabouço do HDBSCAN* inclui um escore de anomalia, o GLOSH (\textit
     \label{eq:glosh}
 \end{equation}
 
-em que $\epsilon(x_i)$ é o menor raio em que $x_i$ ainda pertence a esse \textit{cluster}, abaixo do qual passa a ser ruído, e $\epsilon_{max}(x_i)$ é o menor raio em que o \textit{cluster} ou algum dos seus \textit{subclusters} ainda existe, com as densidades $\lambda(x_i)$ e $\lambda_{max}(x_i)$ iguais aos inversos desses raios \cite{campello2015}. O escore fica no intervalo $[0, 1)$. Para os objetos das regiões densas de um \textit{cluster}, a diferença entre as duas densidades tende a zero, e, para os objetos das regiões de baixa densidade, ela cresce, o que eleva o escore \cite{ghosh2024}. Em uma distribuição com formato de sino, por exemplo, o GLOSH fica perto de zero na região do pico e tende a um para os objetos cada vez mais afastados dela, sem que o modelo suponha uma distribuição específica para os dados \cite{campello2015}.
+em que $\epsilon(x_i)$ é o menor raio em que $x_i$ ainda pertence a esse \textit{cluster}, abaixo do qual passa a ser ruído, e $\epsilon_{max}(x_i)$ é o menor raio em que o \textit{cluster} ou algum dos seus \textit{subclusters} ainda existe, com as densidades $\lambda(x_i)$ e $\lambda_{max}(x_i)$ iguais aos inversos desses raios \cite{campello2015}. Como esses raios ficam registrados na hierarquia construída pelo Algoritmo~\ref{alg:hdbscan}, o GLOSH de cada objeto é calculado em tempo constante depois dela \cite{campello2015}. O escore fica no intervalo $[0, 1)$. Para os objetos das regiões densas de um \textit{cluster}, a diferença entre as duas densidades tende a zero, e, para os objetos das regiões de baixa densidade, ela cresce, o que eleva o escore \cite{ghosh2024}. Em uma distribuição com formato de sino, por exemplo, o GLOSH fica perto de zero na região do pico e tende a um para os objetos cada vez mais afastados dela, sem que o modelo suponha uma distribuição específica para os dados \cite{campello2015}.
 
 As anomalias podem ser globais, incomuns em relação a todo o conjunto de dados, ou locais, incomuns apenas em relação a uma região dele, sem parecerem suspeitas diante do conjunto inteiro \cite{campello2015}. Um método global como o kNN encontra as anomalias globais, mas não distingue as locais, como os objetos pouco afastados de um \textit{cluster} muito denso, cujos escores ficam abaixo dos de muitos objetos de \textit{clusters} menos densos \cite{campello2015}. O GLOSH, por sua vez, toma como referência de cada objeto o \textit{cluster} mais próximo na hierarquia, e não uma vizinhança de raio fixo, o que lhe permite encontrar os dois tipos de anomalia \cite{campello2015}.
 
