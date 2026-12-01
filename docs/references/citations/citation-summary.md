@@ -59,7 +59,7 @@ e do `refbib.bib`. Ao mudar o texto ou as referências, o sumário precisa ser g
    "é um método hierárquico de agrupamento que, a partir de uma mesma hierarquia de densidades, produz o agrupamento dos dados e detecta outliers"
 
 17. **(MACHINE LEARNING GROUP - UNIVERSITÉ LIBRE DE BRUXELLES, 2018)** → *página do conjunto de dados, sem PDF: [página do Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)*
-   "São utilizadas transações reais realizadas em setembro de 2013 por titulares de cartões europeus, das quais apenas 0,172% são fraudes"
+   "A base utilizada reúne transações reais realizadas em setembro de 2013 por titulares de cartões europeus, das quais apenas 0,172% são fraudes"
 
 18. **(BEER et al., 2025)** → [[evaluation-metrics#^beer2025-p1-2|p. 1]] · [[evaluation-metrics#^beer2025-p1-3|p. 1]]
    "Os rótulos não são usados para construir esse modelo, e os seus … nOise), que mede a qualidade do agrupamento, inclusive dos pontos rotulados como ruído, sem utilizar rótulos"
@@ -103,13 +103,13 @@ e do `refbib.bib`. Ao mudar o texto ou as referências, o sumário precisa ser g
    "O aprendizado supervisionado destaca-se como uma das metodologias mais proeminentes dentro do Aprendizado de Máquina"
 
 29. **(BZDOK; KRZYWINSKI; ALTMAN, 2018)** → [[machine-learning#^rezazadeh2025-p9|p. 9]] *(trecho de Rezazadeh (2025), que cita a obra)*
-   "As técnicas primárias empregadas no aprendizado supervisionado são a classificação e a regressão, as quais diferem fundamentalmente na natureza da previsão alvo"
+   "A classificação é a técnica do aprendizado supervisionado aplicada quando a saída prevista é categórica ou discreta"
 
 30. **(GOPAL, 2018)** → [[machine-learning#^rezazadeh2025-p7|p. 7]] *(trecho de Rezazadeh (2025), que cita a obra)*
-   "A função primária de um classificador é atribuir novos pontos de dados a categorias distintas predefinidas, utilizando o conhecimento extraído da base de treinamento"
+   "A função de um classificador é atribuir cada novo exemplo a uma das categorias predefinidas, com o conhecimento extraído da base de treinamento"
 
-31. **Rezazadeh (2025)** → [[machine-learning#^rezazadeh2025-p9|p. 9]]
-   "Ao contrário da classificação, a técnica de regressão é utilizada quando a saída desejada é de natureza numérica ou contínua, conforme contextualizado por Rezazadeh (2025)."
+31. **(REZAZADEH, 2025)** → [[machine-learning#^rezazadeh2025-p7-2|p. 7]]
+   "Os algoritmos de classificação incluem as árvores de decisão, a máquina de vetores de suporte (Support Vector Machine, SVM) e os métodos Naive Bayes, entre outros"
 
 #### 2.2.2 Aprendizado Não Supervisionado
 

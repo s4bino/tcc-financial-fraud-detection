@@ -45,6 +45,13 @@
 
 ^rezazadeh2025-p13
 
+> [!PDF|yellow] [[rezazadeh2025_review-of-machine-learning.pdf#page=7&selection=103,34,110,50&color=yellow|rezazadeh2025, p.7]]
+> > A variety of algorithms are suitable for this classification duty, including, but not limited to, Decision Trees (Rokach & Maimon, 2008), Support Vector Machines, k-Nearest Neighbor analysis, and Naive Bayes methods
+>
+> Página 180 na numeração da revista. Sustenta a lista de algoritmos de classificação da Seção 2.2.1 (árvores de decisão, SVM e Naive Bayes, entre outros).
+
+^rezazadeh2025-p7-2
+
 
 
 
