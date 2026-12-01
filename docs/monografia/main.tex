@@ -219,8 +219,9 @@ Nesse caso, o algoritmo revela as estruturas intrínsecas do conjunto sem a orie
 A implementação de modelos de aprendizado supervisionado e não supervisionado segue um fluxo metodológico geral, que vai do pré-processamento à avaliação final.
 
 \subsubsection{Análise de Componentes Principais}
+\label{sec:pca}
 
-A Análise de Componentes Principais (\textit{Principal Component Analysis}, PCA) é um método estatístico multivariado que combina a informação de várias variáveis em um número menor de variáveis, as componentes principais, cujas propriedades geométricas permitem interpretar de forma intuitiva e estruturada as principais características de um conjunto de dados multivariado complexo \cite{greenacre2022}.
+A Análise de Componentes Principais (\textit{Principal Component Analysis}, PCA) é um método estatístico multivariado que combina a informação de várias variáveis em um número menor de variáveis, as componentes principais, cujas propriedades geométricas permitem interpretar de forma intuitiva e estruturada as principais características de um conjunto de dados multivariado complexo \cite{greenacre2022}. As componentes principais são combinações lineares das variáveis originais que explicam ao máximo a variância de todas elas, e a sua interpretação se apoia nessas variáveis, como no \textit{biplot}, principal resultado gráfico da PCA, que representa os exemplos nas componentes principais e acrescenta as variáveis originais para interpretar as posições dos exemplos \cite{greenacre2022}. Na base utilizada neste trabalho, as componentes já vêm calculadas, de modo que a PCA não faz parte do pré-processamento (Seção~\ref{sec:dados}).
 
 \subsubsection{Validação Cruzada Aninhada}
 \label{sec:nested}
@@ -582,6 +583,7 @@ Enquanto \citeonline{ghalwash2025} utilizam o agrupamento por densidade como eta
 Esta seção descreve o conjunto de dados e o seu pré-processamento, a estratégia de avaliação comum aos três modelos, a avaliação de cada modelo, com a sua parametrização, os seus escores e a sua validação, e o ambiente de execução. Todas as etapas aleatórias, como a divisão dos \textit{folds} e o treinamento dos modelos supervisionados, usam a mesma semente para garantir reprodutibilidade.
 
 \section{Conjunto de Dados}
+\label{sec:dados}
 
 Os dados de transações financeiras reais são sigilosos, por serem de domínio privado e de natureza comprometedora, e essa restrição dificulta as pesquisas sobre crimes financeiros. Nesse sentido, o conjunto de dados utilizado possui informações limitadas acerca das colunas com o objetivo de sanar a questão da confidencialidade dos registros.
 
@@ -589,7 +591,9 @@ Assim, o conjunto de dados deste trabalho foi disponibilizado pelo Machine Learn
 
 O conjunto de dados contém transações feitas com cartões de crédito em setembro de 2013 por titulares de cartões europeus, que foram coletadas e analisadas durante uma pesquisa em colaboração com a Worldline, uma empresa francesa de serviços de pagamento e transações, fundada em 1974. Foram capturadas 284.807 transações ao longo de um período de dois dias, das quais apenas 492 são classificadas como fraudulentas. Logo, o conjunto de dados é altamente desbalanceado considerando a elevada desproporção entre as classes, com a classe positiva (fraude) representando 0,172\% de todas as transações. A Figura~\ref{fig:densidade-fraudes} mostra como as fraudes se distribuem em relação às regiões mais densas das transações legítimas.
 
-O conjunto de dados possui 31 variáveis numéricas, das quais 28 (V1, V2, \dots, V28) foram submetidas à PCA, uma técnica padrão e amplamente utilizada para reduzir a dimensionalidade de tais conjuntos de dados, assim aumentando a interpretabilidade e, de forma paralela, minimizando a perda de informação \cite{abdi2010}. Isso acontece por meio da criação de novas variáveis não correlacionadas que maximizam sucessivamente a variância. Concomitantemente, a PCA colabora para a anonimização dos dados \cite{alarfaj2022}. As variáveis que não foram submetidas à PCA são Amount, Class e Time.
+O conjunto de dados possui 31 variáveis numéricas, descritas na Tabela~\ref{tab:descricao_colunas}. Como divulgar os detalhes das transações dos clientes é um problema de confidencialidade, a maior parte das variáveis originais passou pela PCA \cite{alarfaj2022}, e a base publicada não traz essas variáveis \cite{kaggle2018}. As 28 variáveis V1 a V28 são as componentes principais obtidas dessa transformação, e as únicas não transformadas são Time, Amount e Class \cite{kaggle2018}. A PCA foi, portanto, aplicada pelos autores da base antes da sua publicação, com o fim de anonimizar os dados, e este trabalho recebe as componentes já calculadas, sem aplicar a PCA em nenhuma etapa.
+
+Essa anonimização limita a interpretação dos resultados. Cada componente é uma combinação linear das variáveis originais, e a sua interpretação depende delas (Seção~\ref{sec:pca}), mas nem as variáveis originais nem os coeficientes das combinações são conhecidos. Não se sabe, assim, a que características das transações cada componente corresponde. Os modelos podem indicar em quais componentes uma fraude se afasta das transações legítimas, como V17, V14 e V12 na Figura~\ref{fig:densidade-fraudes}, mas esse afastamento não pode ser traduzido em características da compra que um investigador reconheça. Em bases anonimizadas dessa forma, as componentes preservam os padrões úteis à avaliação dos modelos, mas são variáveis independentes do domínio \cite{ghalwash2025}, o que também impede o uso do conhecimento sobre as fraudes para criar ou selecionar variáveis.
 
 \begin{table}[htb]
     \centering
@@ -601,7 +605,7 @@ O conjunto de dados possui 31 variáveis numéricas, das quais 28 (V1, V2, \dots
         \midrule
         Time & Número de segundos decorridos entre a transação atual e a primeira transação registrada no conjunto de dados. & Contínua \\
         \addlinespace
-        V1 a V28 & Componentes principais resultantes de uma transformação de redução de dimensionalidade (PCA). Os dados originais não são fornecidos para proteger a identidade dos usuários e informações sensíveis. & Contínua \\
+        V1 a V28 & Componentes principais obtidas pela PCA, aplicada pelos autores da base. As variáveis originais não são fornecidas, para proteger a identidade dos titulares e as informações sensíveis. & Contínua \\
         \addlinespace
         Amount & Valor monetário da transação. & Contínua \\
         \addlinespace
@@ -950,7 +954,7 @@ A comparação com os escores de referência mostrou de onde vem esse desempenho
 
 Do ponto de vista prático, o trabalho mostra que um detector construído sem rótulos, com os hiperparâmetros escolhidos por um índice interno e um volume de alertas semelhante ao dos classificadores supervisionados, alcança parte expressiva da capacidade de detecção desses classificadores. Esse resultado interessa sobretudo quando os rótulos são escassos ou chegam com atraso, situação discutida na Seção~\ref{cap:introducao}. Do ponto de vista metodológico, o trabalho avaliou modelos supervisionados e não supervisionados sob o mesmo processo de validação aninhada, fixou os alertas do HDBSCAN* em uma fração que reproduz a capacidade limitada de verificação dos investigadores e usou escores de referência para separar o efeito do agrupamento do efeito da distância escolhida.
 
-Os resultados têm, porém, algumas limitações. A base utilizada é única, cobre apenas dois dias de transações, tem os atributos anonimizados pela PCA e não identifica o titular de cada transação, o que impede o uso do histórico de compras.
+Os resultados têm, porém, algumas limitações. A base utilizada é única, cobre apenas dois dias de transações, tem os atributos anonimizados pela PCA, o que impede interpretar os alertas em termos das características das transações, e não identifica o titular de cada transação, o que impede o uso do histórico de compras.
 
 Como trabalhos futuros, sugere-se, em primeiro lugar, um modelo híbrido, em que os rótulos de agrupamento ou o grau de anomalia do HDBSCAN* sejam usados como atributos de classificadores supervisionados, no esquema proposto por \citeonline{ghalwash2025}, com o HDBSCAN* no lugar do DBSCAN para eliminar a escolha do raio de vizinhança. Essa direção é reforçada por \citeonline{hajek2022}, que obtiveram os melhores resultados de classificação ao integrar vários algoritmos não supervisionados de detecção de \textit{outliers} a um classificador XGBoost. Outro aprimoramento é substituir a busca em grade por uma otimização bayesiana dos hiperparâmetros, como a da biblioteca Optuna, para explorar faixas mais amplas com menor custo computacional. Os modelos podem ainda ser avaliados em outras bases, como a PaySim, com mais de 6 milhões de transações de pagamentos móveis, usada por \citeonline{hajek2022}, e em partições ordenadas no tempo, em que o treino antecede o teste, já que os hábitos dos clientes e as estratégias dos fraudadores mudam ao longo do tempo \cite{dalpozzolo2018}.
 
