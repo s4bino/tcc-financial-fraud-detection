@@ -15,17 +15,20 @@ the HDBSCAN* come from the alert fraction the monograph adopts (ADOPTED_RATE). F
      alert fraction of the run, against the range of the supervised models.
   5. reference-scores.tex: AUPRC of the anomaly degree of the HDBSCAN* and of the two reference
      scores, GLOSH alone and the distance to the centre.
+  6. outer-agreement.tex: mean and standard deviation of the accuracy, Cohen's Kappa and F1 over
+     the five outer test folds. The runs record TP, FP and FN, and the true negatives are the
+     rest of each test fold, whose size comes from the JSON of the outer folds.
 
 For Appendix A:
 
-  6. rf-, xgb- and hdbscan-hyperparameters.tex: the grid of each model and the configuration it
+  7. rf-, xgb- and hdbscan-hyperparameters.tex: the grid of each model and the configuration it
      applied to the outer folds in each base. Every inner fold indicates its best combination, and
      the best among them is applied to all outer folds, as in supervised_outer_evaluation and in
      best_configuration of run_hdbscan_enhanced_pipeline.py.
-  7. supervised-selection.tex: AUPRC of the chosen supervised configuration in the inner fold that
+  8. supervised-selection.tex: AUPRC of the chosen supervised configuration in the inner fold that
      indicated it, its mean over the five inner folds, the best mean of the grid and how many
      combinations come within 0.01 of it.
-  8. hdbscan-selection.tex and 03-hdbscan-selection: mean clusters, DISCO and AUPRC of the HDBSCAN*
+  9. hdbscan-selection.tex and 03-hdbscan-selection: mean clusters, DISCO and AUPRC of the HDBSCAN*
      inner cycle for each m_pts, the highest DISCO among the folds and the chosen configuration.
 
 The tables come out as LaTeX tabulars (the caption, label and source line stay in main.tex), and
@@ -47,6 +50,10 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plot_style as ps  # noqa: E402
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models"))
+from metrics import cohen_kappa  # noqa: E402
+from paths import LOCAL_FOLD_PATHS  # noqa: E402
+
 SUPERVISED_DIR = "results/supervised"
 UNSUPERVISED_DIR = "results/unsupervised"
 OUTPUT = "results/figures/evaluation"
@@ -64,6 +71,13 @@ GRID_FILE = "hdbscan_enhanced_grid_results_by_fold.csv"
 HDBSCAN_OUTER_FILE = "hdbscan_enhanced_outer_final_report.csv"
 SELECTION_METRIC = {"supervised": "auprc", "hdbscan": "disco_score"}
 METRICS = (("auprc", "AUPRC"), ("precision", "Precisão"), ("recall", "Revocação"), ("f1", "F1"))
+# Metrics of the decision rule that also count the true negatives. The accuracy sits beside
+# Cohen's Kappa to show what discounting the agreement expected by chance changes in an imbalanced
+# dataset, and the F1 to show how close the Kappa gets to it when the true negatives dominate.
+AGREEMENT_METRICS = (("accuracy", "Acurácia"), ("kappa", "Kappa"), ("f1", "F1"))
+# Decimal places of the metrics that need more than three: every accuracy rounds to 1,000 or
+# 0,999 with three, which would hide the small differences that remain.
+METRIC_DIGITS = {"accuracy": 4}
 # Reference scores of the HDBSCAN*, as named by the pipeline: the anomaly degree that issues the
 # alerts (column auprc), GLOSH alone and the distance to the centre estimated in the training set.
 REFERENCE_SCORES = (("auprc", "Grau de anomalia"), ("auprc_glosh", "GLOSH"),
@@ -200,8 +214,38 @@ def outer_reports(rates):
                                                   base=base)
             if sorted(report["fold"]) != [1, 2, 3, 4, 5]:
                 raise SystemExit(f"{path} não tem os cinco folds externos")
-            frames.append(adopt_rate(report, rates) if key.startswith("hdbscan_") else report)
+            if key.startswith("hdbscan_"):
+                report = adopt_rate(report, rates)
+            frames.append(add_agreement(report, base))
     return pd.concat(frames, ignore_index=True)
+
+
+def outer_test_counts(base):
+    """Transactions and frauds of each outer test fold of a base, from the JSON of its folds."""
+    counts = {}
+    for path in LOCAL_FOLD_PATHS[base].outer_folds_dir.glob("fold_*_info.json"):
+        with open(path, encoding="utf-8") as file:
+            info = json.load(file)
+        size = info["num_test_samples"]
+        counts[info["fold"]] = (size, round(size * info["class_distribution_test"]["1"]))
+    return counts
+
+
+def add_agreement(report, base):
+    """Report with the true negatives, the accuracy and Cohen's Kappa of each outer test fold.
+
+    The runs record TP, FP and FN, and the true negatives are the rest of the test fold. The frauds
+    of each fold, TP + FN, must match the JSON of the folds, which checks that the sizes belong to
+    the folds the runs used.
+    """
+    counts = outer_test_counts(base)
+    size = report["fold"].map(lambda fold: counts[fold][0])
+    frauds = report["fold"].map(lambda fold: counts[fold][1])
+    if not (report["TP"] + report["FN"] == frauds).all():
+        raise SystemExit(f"As fraudes dos testes externos não batem com os folds da base {base}")
+    tn = size - report["TP"] - report["FP"] - report["FN"]
+    return report.assign(TN=tn, accuracy=(report["TP"] + tn) / size,
+                         kappa=cohen_kappa(report["TP"], report["FP"], report["FN"], tn))
 
 
 def alert_rates():
@@ -217,12 +261,12 @@ def alert_rates():
     return rates.pop()
 
 
-def mean_sd(values, bold=False):
+def mean_sd(values, bold=False, digits=3):
     """Mean and standard deviation over the folds, with the mean in bold when asked."""
-    mean = decimal(values.mean())
+    mean = decimal(values.mean(), digits)
     if bold:
         mean = f"\\textbf{{{mean}}}"
-    return f"{mean} $\\pm$ {decimal(values.std())}"
+    return f"{mean} $\\pm$ {decimal(values.std(), digits)}"
 
 
 def base_header(label, columns):
@@ -230,23 +274,27 @@ def base_header(label, columns):
     return f"    \\multicolumn{{{columns}}}{{l}}{{\\textit{{Base {label.lower()}}}}} \\\\"
 
 
-def results_table(outer):
+def results_table(outer, metrics=METRICS):
     """LaTeX tabular with mean and standard deviation of each metric, best mean in bold."""
+    # 2.3 cm holds a mean and a deviation with three decimals, and each extra decimal needs 0.4 cm.
+    widths = [2.3 + 0.4 * (METRIC_DIGITS.get(metric, 3) - 3) for metric, _ in metrics]
     lines = [
-        "\\begin{tabular}{L{3.8cm} C{2.3cm} C{2.3cm} C{2.3cm} C{2.3cm}}",
+        "\\begin{tabular}{L{3.8cm} " + " ".join(f"C{{{width:.1f}cm}}" for width in widths) + "}",
         "    \\toprule",
-        "    \\textbf{Modelo} & " + " & ".join(f"\\textbf{{{label}}}" for _, label in METRICS)
+        "    \\textbf{Modelo} & " + " & ".join(f"\\textbf{{{label}}}" for _, label in metrics)
         + " \\\\",
         "    \\midrule",
     ]
     for b_index, (base, _, base_label) in enumerate(BASES):
         block = outer[outer["base"] == base]
-        means = block.groupby("model")[[metric for metric, _ in METRICS]].mean().round(3)
-        lines.append(base_header(base_label, len(METRICS) + 1))
+        means = block.groupby("model")[[metric for metric, _ in metrics]].mean()
+        means = means.apply(lambda column: column.round(METRIC_DIGITS.get(column.name, 3)))
+        lines.append(base_header(base_label, len(metrics) + 1))
         for key, latex_label, _ in OUTER_MODELS:
             folds = block[block["model"] == key]
-            cells = [mean_sd(folds[metric], bold=means.loc[key, metric] == means[metric].max())
-                     for metric, _ in METRICS]
+            cells = [mean_sd(folds[metric], bold=means.loc[key, metric] == means[metric].max(),
+                             digits=METRIC_DIGITS.get(metric, 3))
+                     for metric, _ in metrics]
             lines.append(f"    {latex_label} & " + " & ".join(cells) + " \\\\")
         if b_index < len(BASES) - 1:
             lines.append("    \\midrule")
@@ -634,6 +682,14 @@ def write_summary(outer, rates, selection, cycle, path):
         lines.append(f"| {base} | {model} | " + " | ".join(
             f"{folds[metric].mean():.3f} ± {folds[metric].std():.3f}" for metric, _ in METRICS)
             + " |")
+    lines += ["", "## Teste externo: acurácia, Kappa e F1, com quatro casas", "",
+              "| Base | Modelo | " + " | ".join(label for _, label in AGREEMENT_METRICS)
+              + " | Kappa − F1 |", "|---|---|" + "---|" * (len(AGREEMENT_METRICS) + 1)]
+    for (base, model), folds in outer.groupby(["base", "model"], sort=False):
+        lines.append(f"| {base} | {model} | " + " | ".join(
+            f"{folds[metric].mean():.4f} ± {folds[metric].std():.4f}"
+            for metric, _ in AGREEMENT_METRICS)
+            + f" | {(folds['kappa'] - folds['f1']).mean():.4f} |")
     sums = alert_counts(outer)
     lines += ["", "## Alertas somados nos cinco testes externos", "",
               "| Base | Modelo | Alertas | VP | FP | FN |", "|---|---|---|---|---|---|"]
@@ -693,6 +749,7 @@ def main():
 
     tables = {
         "outer-results": results_table(outer),
+        "outer-agreement": results_table(outer, AGREEMENT_METRICS),
         "outer-alerts": alerts_table(outer),
         "reference-scores": reference_table(outer),
         "rf-hyperparameters": supervised_quadro(selection, "rf"),

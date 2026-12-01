@@ -22,6 +22,7 @@ from scipy.spatial.distance import cdist
 from metrics import (
     alert_threshold,
     cluster_max_lambdas,
+    cohen_kappa,
     ensemble_score,
     glosh_anomaly_score,
     glosh_neighbors,
@@ -415,3 +416,42 @@ def test_fold_summary_can_skip_columns_that_vary_by_fold():
 
     assert summary["max_features"].iloc[2:].isna().all()
     np.testing.assert_allclose(summary["f1"].iloc[2], 0.6)
+
+
+def test_cohen_kappa_matches_scikit_learn():
+    from sklearn.metrics import cohen_kappa_score, confusion_matrix
+
+    rng = np.random.default_rng(42)
+    y_true = (rng.random(5000) < 0.02).astype(int)
+    y_pred = np.where(rng.random(5000) < 0.9, y_true, 1 - y_true)
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred).ravel()
+
+    assert cohen_kappa(tp, fp, fn, tn) == pytest.approx(cohen_kappa_score(y_true, y_pred))
+
+
+def test_cohen_kappa_is_zero_when_every_transaction_is_called_legitimate():
+    # As 492 fraudes e as 284.315 legítimas da base: acurácia de 99,8% sem detectar nenhuma fraude.
+    tp, fp, fn, tn = 0, 0, 492, 284_315
+
+    assert (tp + tn) / (tp + fp + fn + tn) > 0.998
+    assert cohen_kappa(tp, fp, fn, tn) == pytest.approx(0.0)
+
+
+def test_cohen_kappa_approaches_f1_as_the_true_negatives_grow():
+    tp, fp, fn = 80, 20, 19
+    f1 = 2 * tp / (2 * tp + fp + fn)
+
+    gaps = [abs(cohen_kappa(tp, fp, fn, tn) - f1) for tn in (1_000, 100_000, 10_000_000)]
+
+    assert gaps[0] > gaps[1] > gaps[2]
+    assert gaps[2] < 1e-4
+
+
+def test_cohen_kappa_takes_one_value_per_fold():
+    import pandas as pd
+
+    counts = pd.DataFrame({"TP": [78, 80], "FP": [7, 20], "FN": [21, 19], "TN": [56856, 56843]})
+
+    kappa = cohen_kappa(counts["TP"], counts["FP"], counts["FN"], counts["TN"])
+
+    np.testing.assert_allclose(kappa, [cohen_kappa(*row) for row in counts.to_numpy()])

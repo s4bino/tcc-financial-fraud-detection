@@ -484,6 +484,27 @@ A pontuação F1 (\textit{F-measure}) combina a precisão e a revocação em um 
     \label{eq:f1}
 \end{equation}
 
+\subsection{Coeficiente Kappa}
+\label{sec:kappa}
+
+O coeficiente Kappa de Cohen toma a matriz de confusão como uma tabela de concordância entre dois avaliadores, as classes reais e as classes preditas, de modo que o grau de concordância entre os dois corresponde à qualidade da classificação \cite{yilmaz2023}. O coeficiente desconta da concordância observada, $P_o$, a concordância esperada ao acaso, $P_e$ (Equação~\ref{eq:kappa}) \cite{yilmaz2023}.
+
+\begin{equation}
+    \kappa = \frac{P_o - P_e}{1 - P_e}
+    \label{eq:kappa}
+\end{equation}
+
+Na classificação binária, a concordância observada é a proporção de exemplos cuja classe predita coincide com a real, igual à acurácia (Equação~\ref{eq:acuracia}). A concordância esperada ao acaso soma, nas duas classes, o produto entre a proporção de exemplos da classe entre as classes reais e a proporção entre as classes preditas (Equação~\ref{eq:kappa-acaso}) \cite{yilmaz2023}.
+
+\begin{equation}
+    P_e = \frac{(VP + FN)(VP + FP) + (VN + FP)(VN + FN)}{N^2}
+    \label{eq:kappa-acaso}
+\end{equation}
+
+em que $N = VP + VN + FP + FN$ é o número de exemplos. O Kappa vale 1 quando todas as classes preditas coincidem com as reais e 0 quando a concordância não passa da esperada ao acaso.
+
+Como a acurácia não é adequada em bases desbalanceadas, o Kappa de Cohen está entre as medidas propostas para avaliar os classificadores nesses casos \apud{czodrowski2014}{yilmaz2023}. Quando a classe negativa domina tanto as classes reais quanto as preditas, a concordância esperada ao acaso também é elevada, e o Kappa desconta essa parte da acurácia. O classificador que atribui todos os exemplos à classe majoritária, por exemplo, alcança acurácia elevada, mas a sua concordância observada é igual à esperada ao acaso, e o seu Kappa é igual a 0. Em bases com mais de mil exemplos, o Kappa se comporta de forma semelhante à pontuação F1 \apud{ferri2009}{yilmaz2023}. O seu uso como medida de desempenho também recebe críticas, pois ele pode assumir valores altos para classificadores de desempenho ruim em bases desbalanceadas \apud{delgado2019}{yilmaz2023}.
+
 \subsection{Curva de Precisão e Revocação}
 
 As métricas anteriores dependem de um limiar de decisão. Alguns classificadores atribuem a cada exemplo um escore, valor numérico que representa o grau em que o exemplo pertence a uma classe, como uma probabilidade estimada, e o exemplo é classificado como positivo quando esse escore supera um limiar \cite{fawcett2006}. Cada limiar produz um par de valores de precisão e revocação, e a curva de precisão e revocação reúne esses pares ao longo de todos os limiares possíveis \cite{davis2006}.
@@ -752,7 +773,7 @@ Nos três modelos, a busca em grade é executada no ciclo interno da validação
 
 Os três modelos atribuem a cada transação um escore que cresce com a suspeita de fraude, e a transação é classificada como fraudulenta quando o escore alcança um limiar \cite{fawcett2006}. O escore e o limiar, porém, são obtidos de formas diferentes nos modelos supervisionados e no HDBSCAN*. Em todos eles, as transações classificadas como fraudulentas constituem os alertas, que, nos sistemas reais, são inspecionados por investigadores que entram em contato com os titulares para determinar se cada transação é legítima ou fraudulenta \cite{dalpozzolo2018}.
 
-Nas métricas de avaliação, a fraude é a classe positiva, e a transação legítima, a negativa. A comparação entre os modelos usa a AUPRC, calculada pela precisão média (Seção~\ref{sec:ap}) sobre o escore contínuo de cada modelo, a probabilidade de fraude nos supervisionados e o grau de anomalia no HDBSCAN*. Como depende apenas da ordenação das transações, a AUPRC não é afetada pelos limiares, que diferem entre os modelos. A precisão, a revocação e a pontuação F1 são calculadas sobre as classes atribuídas pela regra de decisão de cada modelo e complementam a análise, mas dependem do limiar adotado. A precisão indica quantas das transações sinalizadas como suspeitas são de fato fraudes, e a revocação, quantas das fraudes existentes são sinalizadas. Todas as métricas são calculadas no teste de cada rodada externa, e o desempenho de cada modelo, em cada base, é a média entre as cinco rodadas.
+Nas métricas de avaliação, a fraude é a classe positiva, e a transação legítima, a negativa. A comparação entre os modelos usa a AUPRC, calculada pela precisão média (Seção~\ref{sec:ap}) sobre o escore contínuo de cada modelo, a probabilidade de fraude nos supervisionados e o grau de anomalia no HDBSCAN*. Como depende apenas da ordenação das transações, a AUPRC não é afetada pelos limiares, que diferem entre os modelos. A precisão, a revocação, a pontuação F1 e o coeficiente Kappa são calculados sobre as classes atribuídas pela regra de decisão de cada modelo e complementam a análise, mas dependem do limiar adotado. O Kappa é apresentado ao lado da acurácia, para mostrar o efeito de descontar a concordância esperada ao acaso em uma base desbalanceada. A precisão indica quantas das transações sinalizadas como suspeitas são de fato fraudes, e a revocação, quantas das fraudes existentes são sinalizadas. Todas as métricas são calculadas no teste de cada rodada externa, e o desempenho de cada modelo, em cada base, é a média entre as cinco rodadas.
 
 \section{Avaliação do \texorpdfstring{\textit{Random Forest}}{Random Forest}}
 \label{sec:avaliacao-rf}
@@ -926,6 +947,39 @@ A Tabela~\ref{tab:alertas} apresenta o número de alertas, de verdadeiros positi
 Com a fração de alertas adotada, próxima da proporção de fraudes na base (Seção~\ref{sec:avaliacao-hdbscan}), o HDBSCAN* emite um número de alertas pouco maior que o dos modelos supervisionados, de modo que a precisão e a revocação dos modelos são comparadas com volumes de alertas semelhantes. Com a distância de Mahalanobis com MCD, o HDBSCAN* detecta praticamente tantas fraudes quanto os supervisionados, mas com mais falsos positivos, e cerca de quatro em cada cinco dos seus alertas são fraudes. Nas distâncias euclidiana e de Mahalanobis empírica, os alertas têm mais falsos positivos que verdadeiros positivos.
 
 A subamostragem pouco altera a AUPRC dos modelos supervisionados e a do HDBSCAN* com MCD. Nos supervisionados, ela aumenta o número de alertas, o que troca parte da precisão por revocação, sobretudo no \textit{Random Forest}. No HDBSCAN*, ela reduz o desempenho com a distância euclidiana e, principalmente, com a de Mahalanobis empírica, cujos alertas passam a ser quase todos falsos positivos. Esse comportamento é compatível com o efeito de mascaramento (Seção~\ref{sec:cov-empirica}). Como todas as fraudes do treino são mantidas, a subamostragem aumenta a sua proporção e, com ela, a sua influência sobre a covariância empírica, o que tende a reduzir as distâncias de Mahalanobis das próprias fraudes. A covariância do MCD, estimada a partir do núcleo dos dados (Seção~\ref{sec:mcd}), não sofre esse efeito, e o HDBSCAN* com essa distância mantém o desempenho nas duas bases.
+
+A Tabela~\ref{tab:kappa} compara a acurácia, o coeficiente Kappa (Seção~\ref{sec:kappa}) e a pontuação F1 de cada modelo, calculados com as classes atribuídas pela regra de decisão. Os verdadeiros negativos de cada teste externo, ausentes da Tabela~\ref{tab:alertas}, correspondem às transações do teste que não entram nas demais contagens.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Média e desvio padrão da acurácia, do coeficiente Kappa e da pontuação F1 de cada modelo no teste externo das cinco rodadas, com a acurácia em quatro casas decimais. A melhor média de cada métrica em cada base é mostrada em negrito.}
+    \label{tab:kappa}
+    \vspace{2mm}
+    \small
+    \begin{tabular}{L{3.8cm} C{2.7cm} C{2.3cm} C{2.3cm}}
+        \toprule
+        \textbf{Modelo} & \textbf{Acurácia} & \textbf{Kappa} & \textbf{F1} \\
+        \midrule
+        \multicolumn{4}{l}{\textit{Base completa}} \\
+        \textit{Random Forest} & \textbf{0,9996} $\pm$ 0,0001 & \textbf{0,868} $\pm$ 0,016 & \textbf{0,868} $\pm$ 0,016 \\
+        XGBoost & 0,9995 $\pm$ 0,0001 & 0,855 $\pm$ 0,039 & 0,856 $\pm$ 0,039 \\
+        HDBSCAN*\newline euclidiana & 0,9976 $\pm$ 0,0002 & 0,313 $\pm$ 0,029 & 0,314 $\pm$ 0,029 \\
+        HDBSCAN*\newline Mahalanobis empírica & 0,9974 $\pm$ 0,0002 & 0,253 $\pm$ 0,022 & 0,254 $\pm$ 0,022 \\
+        HDBSCAN*\newline Mahalanobis com MCD & 0,9993 $\pm$ 0,0001 & 0,796 $\pm$ 0,034 & 0,796 $\pm$ 0,034 \\
+        \midrule
+        \multicolumn{4}{l}{\textit{Base subamostrada}} \\
+        \textit{Random Forest} & \textbf{0,9995} $\pm$ 0,0001 & 0,844 $\pm$ 0,018 & 0,844 $\pm$ 0,018 \\
+        XGBoost & \textbf{0,9995} $\pm$ 0,0001 & \textbf{0,860} $\pm$ 0,020 & \textbf{0,861} $\pm$ 0,020 \\
+        HDBSCAN*\newline euclidiana & 0,9974 $\pm$ 0,0003 & 0,234 $\pm$ 0,011 & 0,235 $\pm$ 0,011 \\
+        HDBSCAN*\newline Mahalanobis empírica & 0,9971 $\pm$ 0,0003 & 0,119 $\pm$ 0,021 & 0,120 $\pm$ 0,021 \\
+        HDBSCAN*\newline Mahalanobis com MCD & 0,9993 $\pm$ 0,0001 & 0,797 $\pm$ 0,028 & 0,797 $\pm$ 0,027 \\
+        \bottomrule
+    \end{tabular}
+    \par\vspace{2mm}
+    {\small Fonte: Do autor (2026).}
+\end{table}
+
+A acurácia fica acima de 0,997 em todos os modelos e nas duas bases, inclusive com as distâncias euclidiana e de Mahalanobis empírica, cujos alertas têm mais falsos positivos que verdadeiros positivos, e, por isso, quase não distingue os modelos. Como as transações legítimas dominam tanto as classes reais quanto as preditas, a concordância esperada ao acaso também fica próxima de 1, e o Kappa, ao descontá-la, separa os modelos da mesma forma que a pontuação F1, com diferenças menores que 0,002 entre as duas métricas. Esse resultado corresponde ao comportamento semelhante ao da pontuação F1 que o Kappa apresenta em bases com mais de mil exemplos \apud{ferri2009}{yilmaz2023}. Com tantos verdadeiros negativos, o Kappa passa a depender quase só dos verdadeiros positivos, dos falsos positivos e dos falsos negativos, as mesmas contagens da pontuação F1, de modo que as conclusões tiradas da pontuação F1 valem também para o Kappa.
 
 Como a fração de alertas é uma escolha de operação, a Figura~\ref{fig:fracao-alertas} mostra a precisão, a revocação e a pontuação F1 do HDBSCAN* com MCD em outras frações, calculadas sobre os mesmos graus de anomalia, com a faixa dos modelos supervisionados como referência.
 
