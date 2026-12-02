@@ -60,7 +60,7 @@ OUTPUT = "results/figures/evaluation"
 TABLES = f"{OUTPUT}/tables"
 
 BASES = (("full", "", "Completa"), ("undersampled", "_undersampled", "Subamostrada"))
-MODELS = (("rf", "\\textit{Random Forest}"), ("xgb", "XGBoost"))
+MODELS = (("rf", "Random Forest"), ("xgb", "XGBoost"))
 # Key, title (figure columns and table cells) and the form used after "HDBSCAN*".
 DISTANCES = (
     ("euclidean", "Euclidiana", "euclidiana"),
@@ -93,7 +93,7 @@ COUNT_METRICS = ("precision", "recall", "f1", "TP", "FP")  # reported at every a
 # Models of the outer evaluation in the order of every table and figure: key, LaTeX label and
 # figure label.
 OUTER_MODELS = (
-    ("rf", "\\textit{Random Forest}", "Random Forest"),
+    ("rf", "Random Forest", "Random Forest"),
     ("xgb", "XGBoost", "XGBoost"),
 ) + tuple((f"hdbscan_{key}", f"HDBSCAN*\\newline {inline}", f"HDBSCAN*\n{inline}")
           for key, _, inline in DISTANCES)
