@@ -86,6 +86,14 @@
 % como os que têm termos longos em inglês que a hifenização em português não quebra
 \setlength{\emergencystretch}{1em}
 
+% Figuras grandes no alto de uma página com texto, e páginas só de figuras a partir do topo
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+
 %==============================================================================
 % Dados da monografia, capa: autor, titulo, banca, etc... - SUBSTITUA DE ACORDO
 %==============================================================================
@@ -528,7 +536,7 @@ Quando a covariância é a matriz identidade, a distância de Mahalanobis se red
     \label{fig:mahalanobis}
     \includegraphics[width=\textwidth]{01-euclidean-vs-mahalanobis.pdf}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base em \citeonline{ghorbani2019}.}
 \end{figure}
 
 A mesma forma mede a distância entre dois pontos, com o segundo no lugar do centro, e pode servir de função de distância ao HDBSCAN*, que é definido sobre as distâncias entre pares de objetos em um espaço métrico qualquer \cite{campello2015}. Na prática, o centro e a covariância são desconhecidos e precisam ser estimados a partir dos dados. As subseções seguintes tratam da estimativa clássica, pela covariância empírica, e de uma estimativa robusta, pelo determinante mínimo da covariância (\textit{Minimum Covariance Determinant}, MCD).
@@ -555,7 +563,7 @@ A distância robusta de cada observação é a distância de Mahalanobis da Equa
     \label{fig:mcd}
     \includegraphics[width=\textwidth]{02-classical-vs-robust-covariance.pdf}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base em \citeonline{hubert2010}.}
 \end{figure}
 
 \section{Métricas de Avaliação}
@@ -796,7 +804,7 @@ Essa anonimização limita a interpretação dos resultados. Cada componente é 
     \label{fig:densidade-fraudes}
     \includegraphics[width=\textwidth]{09-fraud-density-3d.pdf}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{figure}
 
 \section{Pré-processamento}
@@ -808,14 +816,14 @@ A Figura~\ref{fig:correlacao} mostra a correlação de Pearson entre as variáve
 
 \begin{figure}[htb]
     \centering
-    \caption{Correlação de Pearson entre as variáveis da base.}
+    \caption{Correlação de Pearson entre as variáveis da base, calculada sobre as 284.807 transações. Como a matriz é simétrica, são mostradas apenas a diagonal e as células abaixo dela. A cor de cada célula indica o coeficiente entre a variável da linha e a da coluna, do verde, nas correlações negativas, ao azul, nas positivas, e os tons claros indicam correlação próxima de zero. Fora da diagonal, as correlações diferentes de zero estão nas células de \texttt{Time}, \texttt{Amount} e \texttt{Class}.}
     \label{fig:correlacao}
     \includegraphics[width=0.8\textwidth]{01-correlation-matrix.pdf}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{figure}
 
-A variável \texttt{Time} registra os segundos decorridos desde a primeira transação da base e, por isso, apenas cresce de uma transação para a seguinte ao longo dos dois dias de coleta, como um contador. Dessa forma, ela não acrescenta informação significativa aos modelos deste trabalho e não é usada por nenhum deles. Em análises exploratórias, \texttt{Time} foi incluída nos modelos, transformada em intervalos de hora, mas os resultados pouco diferiram dos apresentados na Seção~\ref{cap:resultados}, já que as fraudes de maior escore de anomalia se afastam das transações legítimas em poucas componentes de grande desvio, e a hora quase não altera essa distância. Os modelos recebem 29 variáveis, que são as componentes \texttt{V1} a \texttt{V28} e a variável \texttt{Amount}, transformada como descrito a seguir.
+A variável \texttt{Time} registra os segundos decorridos desde a primeira transação da base e, por isso, apenas cresce de uma transação para a seguinte ao longo dos dois dias de coleta, como um contador. Dessa forma, ela não acrescenta informação significativa aos modelos deste trabalho e não é usada por nenhum deles. Em análises exploratórias, a hora do dia, obtida de \texttt{Time} pelo resto da divisão por 24 horas e, portanto, contada a partir da primeira transação da base, e não pelo relógio, foi incluída nos modelos, codificada pelo seno e pelo cosseno da sua posição no ciclo de 24 horas, para que 23 h e 0 h ficassem próximas, mas os resultados pouco diferiram dos apresentados na Seção~\ref{cap:resultados}, já que as fraudes de maior escore de anomalia se afastam das transações legítimas em poucas componentes de grande desvio, e a hora quase não altera essa distância. Os modelos recebem 29 variáveis, que são as componentes \texttt{V1} a \texttt{V28} e a variável \texttt{Amount}, transformada como descrito a seguir.
 
 No pré-processamento, apenas a variável \texttt{Amount} foi padronizada, e não as que passaram pelo processo de PCA, pois se pressupõe que, para aplicar a PCA, as variáveis originais tenham sido padronizadas antes, visto que o método é sensível às escalas.
 
@@ -858,7 +866,7 @@ O logaritmo preserva a ordem dos valores, de modo que a maior transação contin
     \label{fig:amount}
     \includegraphics[width=\textwidth]{08-amount-transformation.pdf}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{figure}
 
 \section{Estratégia de Avaliação}
@@ -1038,7 +1046,7 @@ A Tabela~\ref{tab:resultados} reúne a média e o desvio padrão das métricas n
         \bottomrule
     \end{tabular}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -1049,7 +1057,7 @@ A Tabela~\ref{tab:resultados} reúne a média e o desvio padrão das métricas n
     \par\vspace{3mm}
     \includegraphics[width=\textwidth]{01-outer-metrics-undersampled.pdf}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{figure}
 
 Os modelos supervisionados obtêm os melhores resultados em todas as métricas, com desempenho semelhante entre o Random Forest e o XGBoost e pouca variação entre as rodadas. Entre as distâncias do HDBSCAN*, a de Mahalanobis com a covariância do MCD se destaca. Sem o uso de rótulos, ela alcança uma AUPRC inferior à dos supervisionados, mas cerca de três vezes maior que as obtidas com as distâncias euclidiana e de Mahalanobis empírica na base completa. As três distâncias, ainda assim, ficam entre cerca de 50 e 140 vezes acima da AUPRC esperada para uma ordenação aleatória, de 0,0017, igual à proporção de fraudes na base (Seção~\ref{sec:ap}). Nas métricas que dependem do limiar, o HDBSCAN* com MCD alcança revocação semelhante à dos supervisionados, e a diferença se concentra na precisão.
@@ -1082,7 +1090,7 @@ A Tabela~\ref{tab:alertas} apresenta o número de alertas, de verdadeiros positi
         \bottomrule
     \end{tabular}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{table}
 
 Com a fração de alertas adotada, próxima da proporção de fraudes na base (Seção~\ref{sec:avaliacao-hdbscan}), o HDBSCAN* emite um número de alertas pouco maior que o dos modelos supervisionados, de modo que a precisão e a revocação dos modelos são comparadas com volumes de alertas semelhantes. Com a distância de Mahalanobis com MCD, o HDBSCAN* detecta praticamente tantas fraudes quanto os supervisionados, mas com mais falsos positivos, e cerca de quatro em cada cinco dos seus alertas são fraudes. Nas distâncias euclidiana e de Mahalanobis empírica, os alertas têm mais falsos positivos que verdadeiros positivos.
@@ -1117,7 +1125,7 @@ A Tabela~\ref{tab:kappa} compara a acurácia, o coeficiente Kappa (Seção~\ref{
         \bottomrule
     \end{tabular}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{table}
 
 A acurácia fica acima de 0,997 em todos os modelos e nas duas bases, inclusive com as distâncias euclidiana e de Mahalanobis empírica, cujos alertas têm mais falsos positivos que verdadeiros positivos, e, por isso, quase não distingue os modelos. Como as transações legítimas dominam tanto as classes reais quanto as preditas, a concordância esperada ao acaso também fica próxima de 1, e o Kappa, ao descontá-la, separa os modelos da mesma forma que a pontuação F1, com diferenças menores que 0,002 entre as duas métricas. Esse resultado corresponde ao comportamento semelhante ao da pontuação F1 que o Kappa apresenta em bases com mais de mil exemplos \cite{yilmaz2023}. Com tantos verdadeiros negativos, o Kappa passa a depender quase só dos verdadeiros positivos, dos falsos positivos e dos falsos negativos, as mesmas contagens da pontuação F1, de modo que as conclusões tiradas da pontuação F1 valem também para o Kappa.
@@ -1130,7 +1138,7 @@ Como a fração de alertas é uma escolha de operação, a Figura~\ref{fig:fraca
     \label{fig:fracao-alertas}
     \includegraphics[width=\textwidth]{02-alert-fraction.pdf}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{figure}
 
 Até a fração adotada, a mais próxima da proporção de fraudes, a revocação cresce com o número de alertas, enquanto a precisão se mantém em torno de quatro em cada cinco alertas, e a pontuação F1 se aproxima da faixa dos supervisionados. Acima dessa fração, a revocação se estabiliza em cerca de 80\% das fraudes, e os novos alertas são quase todos transações legítimas, o que reduz a precisão. As fraudes restantes não se distinguem das transações legítimas pelo grau de anomalia, o que corresponde à possibilidade, considerada na Seção~\ref{cap:introducao}, de que as fraudes se misturem às transações legítimas no espaço dos atributos \cite{jurgovsky2018}. Como os investigadores conseguem verificar apenas poucos alertas por dia \cite{dalpozzolo2018}, a fração adequada depende dessa capacidade. Nas frações avaliadas, aumentar o número de alertas até a proporção de fraudes amplia a detecção com precisão semelhante, e, acima dela, não a amplia.
@@ -1159,7 +1167,7 @@ Para identificar a origem do desempenho do HDBSCAN*, a Tabela~\ref{tab:referenci
         \bottomrule
     \end{tabular}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{table}
 
 Em todas as distâncias, o grau de anomalia e o GLOSH têm praticamente a mesma AUPRC, de modo que a distância ao $m_{pts}$-ésimo vizinho pouco acrescenta ao GLOSH. Nas distâncias euclidiana e de Mahalanobis empírica, o GLOSH supera a distância ao centro, o que indica que a hierarquia de densidades do HDBSCAN* capta o isolamento das fraudes melhor do que o afastamento em relação ao centro dos dados. Com a covariância do MCD, os três escores se equivalem. Nesse espaço, o agrupamento escolhido pelo DISCO tem poucos \textit{clusters} (Tabela~\ref{tab:ciclo-hdbscan}), e as transações legítimas formam essencialmente um único núcleo denso, do qual as fraudes se afastam. O ganho dessa distância em relação às demais vem, portanto, da covariância robusta, com a qual as transações afastadas do núcleo dos dados recebem distâncias grandes (Seção~\ref{sec:mcd}), e a AUPRC do grau de anomalia fica a menos de 0,02 da AUPRC da distância ao centro nas duas bases.
@@ -1231,7 +1239,7 @@ Os Quadros~\ref{qua:hiper-rf} e~\ref{qua:hiper-xgb} apresentam as grades do Rand
         \hline
     \end{tabular}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{quadro}
 
 \begin{quadro}[!htbp]
@@ -1256,7 +1264,7 @@ Os Quadros~\ref{qua:hiper-rf} e~\ref{qua:hiper-xgb} apresentam as grades do Rand
         \hline
     \end{tabular}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{quadro}
 
 Nas duas bases, o Random Forest escolhido tem o maior número de árvores da grade, sorteia metade das variáveis em cada divisão, usa o treino inteiro em cada árvore e dispensa a ponderação das classes, e as bases diferem apenas no tamanho mínimo das folhas. A escolha favorece árvores individualmente melhores em vez de árvores mais diversas (Seção~\ref{sec:avaliacao-rf}). Com a ponderação balanceada, a maior AUPRC média nos cinco \textit{folds} internos foi de 0,885 na base completa e de 0,871 na subamostrada, abaixo das maiores médias da grade, de 0,887 e 0,872, ambas sem ponderação (Tabela~\ref{tab:ciclo-supervisionados}). A ponderação, portanto, não trouxe ganho. No XGBoost, a taxa de aprendizado de 0,1 e o parâmetro $\gamma$ nulo são escolhidos nas duas bases, e a profundidade fica em torno da configuração comum de \citeonline{chen2016}, com árvores mais profundas e em menor número na base subamostrada.
@@ -1283,7 +1291,7 @@ A Tabela~\ref{tab:ciclo-supervisionados} mostra a AUPRC das configurações esco
         \bottomrule
     \end{tabular}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{table}
 
 \section*{HDBSCAN*}
@@ -1312,7 +1320,7 @@ O Quadro~\ref{qua:hiper-hdbscan} apresenta a grade do HDBSCAN*, em que $m_{pts}$
         \hline
     \end{tabular}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{quadro}
 
 A Tabela~\ref{tab:ciclo-hdbscan} e a Figura~\ref{fig:ciclo-hdbscan} mostram o resultado do ciclo interno para cada valor de $m_{pts}$. Como a configuração escolhida é a de maior DISCO entre as indicadas pelos cinco \textit{folds} (Seção~\ref{sec:grid-search}), ela tem o maior DISCO máximo de cada bloco da tabela, embora nem sempre a maior média.
@@ -1359,7 +1367,7 @@ A Tabela~\ref{tab:ciclo-hdbscan} e a Figura~\ref{fig:ciclo-hdbscan} mostram o re
         \bottomrule
     \end{tabular}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -1368,7 +1376,7 @@ A Tabela~\ref{tab:ciclo-hdbscan} e a Figura~\ref{fig:ciclo-hdbscan} mostram o re
     \label{fig:ciclo-hdbscan}
     \includegraphics[width=\textwidth]{03-hdbscan-selection.pdf}
     \par\vspace{2mm}
-    {\small Fonte: Do autor (2026).}
+    {\small Fonte: Elaborado pelo autor com base nos dados de \citeonline{kaggle2018}.}
 \end{figure}
 
 Nas distâncias euclidiana e de Mahalanobis empírica, o DISCO é negativo nas configurações que dividem o treino em dezenas de \textit{clusters} e só fica positivo quando há poucos \textit{clusters}. Com a distância de Mahalanobis com MCD, o DISCO é bem mais alto, e o agrupamento escolhido tem poucos \textit{clusters}. A exceção é $m_{pts}$ igual a 50 na base completa, em que o treino se divide em dezenas de \textit{clusters}, e o DISCO e a AUPRC interna caem juntos. Na maior parte dos casos, a configuração escolhida pelo DISCO tem a maior AUPRC interna ou fica próxima dela, embora o índice não utilize os rótulos. O maior afastamento ocorre na distância de Mahalanobis empírica com a base subamostrada, em que todas as configurações têm AUPRC interna baixa.
