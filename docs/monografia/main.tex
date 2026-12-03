@@ -276,11 +276,11 @@ Segundo \citeonline{berrar2024}, a validação cruzada é um dos métodos de rea
 
 Quando a validação cruzada é usada ao mesmo tempo para ajustar os hiperparâmetros e para estimar o desempenho do modelo, a estimativa obtida tem um viés otimista \cite{berrar2024}. A validação cruzada aninhada (\textit{nested cross-validation}) é indispensável quando se realiza otimização de hiperparâmetros, pois impede o vazamento de informações (\textit{data leakage}) ao separar de forma clara a etapa de calibração da etapa de generalização \cite{stone1974, varma2006, krstajic2014}.
 
-Para isso, a validação cruzada aninhada opera em dois níveis. O ciclo externo corresponde a uma validação cruzada \textit{k-fold} convencional, destinada a estimar o desempenho de generalização. Em cada rodada externa, o conjunto de treinamento é submetido a uma nova validação cruzada, o ciclo interno, na qual são avaliadas as configurações candidatas de hiperparâmetros. A configuração de melhor desempenho médio no ciclo interno é utilizada para treinar o modelo com todo o conjunto de treinamento externo, que é então avaliado no subconjunto de teste externo. A estimativa final corresponde à média dos desempenhos obtidos nas $k$ rodadas externas, e as configurações selecionadas podem diferir entre as rodadas. Desse modo, a seleção de hiperparâmetros permanece separada da avaliação do modelo \cite{berrar2024}. A Figura~\ref{fig:nested} ilustra o esquema.
+Para isso, a validação cruzada aninhada opera em dois níveis. O ciclo externo corresponde a uma validação cruzada \textit{k-fold} convencional, destinada a estimar o desempenho de generalização. Em cada rodada externa, o conjunto de treinamento é submetido a uma nova validação cruzada, o ciclo interno, na qual são avaliadas as configurações candidatas de hiperparâmetros. A configuração de melhor desempenho médio na validação é utilizada para treinar o modelo com todo o conjunto de treinamento da rodada externa, que é então avaliado no teste. A estimativa final corresponde à média dos desempenhos obtidos nas $k$ rodadas externas, e as configurações selecionadas podem diferir entre as rodadas. Desse modo, a seleção de hiperparâmetros permanece separada da avaliação do modelo \cite{berrar2024}. A Figura~\ref{fig:nested} ilustra o esquema.
 
 \begin{figure}[htb]
     \centering
-    \caption{Validação cruzada aninhada com cinco rodadas externas e duas internas. O ciclo interno é representado apenas para a quinta rodada externa.}
+    \caption{Validação cruzada aninhada com cinco rodadas externas e quatro internas. O ciclo interno é representado apenas para a quinta rodada externa, cujo conjunto de treinamento é dividido em quatro partes, e cada parte serve uma vez de validação.}
     \label{fig:nested}
     \begin{tikzpicture}[color=figink,
         bloco/.style={draw=figaxis, minimum width=1.1cm, minimum height=0.55cm, inner sep=0pt},
@@ -299,27 +299,26 @@ Para isso, a validação cruzada aninhada opera em dois níveis. O ciclo externo
         }
         \draw[dashed] (0.55, -4.3) rectangle (5.4, -3.7);
         \draw[->] (3.0, -4.3) -- (3.0, -5.3);
-        \foreach \r/\y in {1/-5.6, 2/-6.4} {
-            \node[anchor=east] at (0.05, \y) {Rodada interna \r};
+        \foreach \r in {1,...,4} {
+            \node[anchor=east] at (0.05, -4.8-0.8*\r) {Rodada interna \r};
             \foreach \c in {1,...,4} {
-                \pgfmathtruncatemacro{\metade}{\c > 2 ? 2 : 1}
-                \ifnum\metade=\r
-                    \node[treino] at (1.2*\c, \y) {};
+                \ifnum\c=\r
+                    \node[valint] at (1.2*\c, -4.8-0.8*\r) {};
                 \else
-                    \node[valint] at (1.2*\c, \y) {};
+                    \node[treino] at (1.2*\c, -4.8-0.8*\r) {};
                 \fi
             }
         }
         \draw[decorate, decoration={brace, amplitude=6pt}] (6.6, -0.5) -- (6.6, -4.3)
             node[midway, right=8pt, align=left] {Ciclo externo:\\estimativa do\\desempenho};
-        \draw[decorate, decoration={brace, amplitude=6pt}] (5.4, -5.3) -- (5.4, -6.7)
+        \draw[decorate, decoration={brace, amplitude=6pt}] (5.4, -5.3) -- (5.4, -8.3)
             node[midway, right=8pt, align=left] {Ciclo interno:\\seleção de\\hiperparâmetros};
-        \node[treino, minimum width=0.5cm, minimum height=0.35cm] at (-1.6, -7.6) {};
-        \node[anchor=west] at (-1.25, -7.6) {Treinamento};
-        \node[valint, minimum width=0.5cm, minimum height=0.35cm] at (1.6, -7.6) {};
-        \node[anchor=west] at (1.95, -7.6) {Validação interna};
-        \node[teste, minimum width=0.5cm, minimum height=0.35cm] at (5.9, -7.6) {};
-        \node[anchor=west] at (6.25, -7.6) {Teste externo};
+        \node[treino, minimum width=0.5cm, minimum height=0.35cm] at (-1.6, -9.2) {};
+        \node[anchor=west] at (-1.25, -9.2) {Treinamento};
+        \node[valint, minimum width=0.5cm, minimum height=0.35cm] at (1.6, -9.2) {};
+        \node[anchor=west] at (1.95, -9.2) {Validação};
+        \node[teste, minimum width=0.5cm, minimum height=0.35cm] at (4.4, -9.2) {};
+        \node[anchor=west] at (4.75, -9.2) {Teste};
     \end{tikzpicture}
     \par\vspace{2mm}
     {\small Fonte: Adaptado de \citeonline{berrar2024}.}
@@ -884,12 +883,12 @@ Já no interno, os dados de treinamento provenientes do ciclo externo são novam
 
 Sumariamente, a relevância fundamental da validação cruzada aninhada está no fato de que as instâncias usadas na escolha dos parâmetros ideais, o ciclo interno, jamais coincidem com os dados empregados para inferir a capacidade real preditiva do modelo, o ciclo externo. Desse modo, o método assegura a cobertura da base, analisando todas as transações de dados de forma independente, o que resulta em uma estimativa de erro metodologicamente mais robusta, imparcial e menos propensa ao sobreajuste.
 
-Para detalhar a distribuição dos dados, este trabalho adotou uma divisão em 5 \textit{folds} externos, compostos por subconjuntos de treino e teste. Essa partição seguiu a proporção de 80\% dos dados originais para o treinamento e 20\% para o teste. Em valores absolutos, cada \textit{fold} contém aproximadamente 227.845 instâncias para treino e 56.961 para teste. Adicionalmente, a partir de cada conjunto de treinamento dos \textit{folds} externos, realizou-se uma nova subdivisão interna para validação. Como resultado, o conjunto de treinamento final de cada \textit{fold} passou a contar com cerca de 182.276 instâncias, enquanto o conjunto de validação reuniu 45.569 instâncias. Conforme mencionado previamente, todas as partições foram geradas de forma estratificada, garantindo a manutenção da mesma proporção de fraudes presente na base original.
+Este trabalho usa cinco rodadas externas. Em cada uma, 20\% das transações, cerca de 56.961, formam o teste, e os 80\% restantes, cerca de 227.845, formam o treino completo. No ciclo interno, o treino completo é dividido uma única vez em treino, com cerca de 182.276 transações, e validação, com 45.569. Os modelos são treinados no treino, as configurações são comparadas na validação, e a configuração escolhida é treinada no treino completo e avaliada no teste. Conforme mencionado previamente, todas as partições foram geradas de forma estratificada, garantindo a manutenção da mesma proporção de fraudes presente na base original.
 
 \subsection{Base Subamostrada}
 \label{sec:subamostragem}
 
-Além da base completa, os três modelos foram avaliados em uma base subamostrada. A subamostragem é uma técnica comum em bases desbalanceadas para reduzir a diferença entre as proporções das classes \cite{dalpozzolo2015}. Neste trabalho, a retirada de parte das transações legítimas do treino aumenta a proporção de fraudes e torna menos densas as regiões ocupadas pelas legítimas, com o objetivo de destacar as fraudes e aumentar a precisão dos modelos. Em cada partição de treinamento, externa e interna, todas as fraudes foram mantidas, e as transações legítimas passaram por uma subamostragem aleatória simples, sem reposição, em uma fração que reduziria a base inteira a 100.000 transações legítimas. O treino externo passou a ter cerca de 80.000 transações legítimas e 394 fraudes, e o interno, cerca de 64.000 e 315. A validação interna e o teste externo permaneceram iguais aos da base completa, na proporção real de fraudes, de modo que as métricas continuam estimando o desempenho na distribuição em que o modelo seria usado e se mantêm comparáveis entre as duas bases, rodada a rodada.
+Além da base completa, os três modelos foram avaliados em uma base subamostrada. A subamostragem é uma técnica comum em bases desbalanceadas para reduzir a diferença entre as proporções das classes \cite{dalpozzolo2015}. Neste trabalho, a retirada de parte das transações legítimas do treino aumenta a proporção de fraudes e torna menos densas as regiões ocupadas pelas legítimas, com o objetivo de destacar as fraudes e aumentar a precisão dos modelos. No treino completo e no treino de cada rodada, todas as fraudes foram mantidas, e as transações legítimas passaram por uma subamostragem aleatória simples, sem reposição, em uma fração que reduziria a base inteira a 100.000 transações legítimas. O treino completo passou a ter cerca de 80.000 transações legítimas e 394 fraudes, e o treino, cerca de 64.000 e 315. A validação e o teste permaneceram iguais aos da base completa, na proporção real de fraudes, de modo que as métricas continuam estimando o desempenho na distribuição em que o modelo seria usado e se mantêm comparáveis entre as duas bases, rodada a rodada.
 
 A subamostragem aleatória parte da premissa de que a classe majoritária tem muitas observações redundantes e de que retirar parte delas ao acaso não altera a estimativa da sua distribuição \cite{dalpozzolo2015}. Para conferir essa premissa, cada variável das transações legítimas mantidas foi comparada à das removidas pelo teste de Kolmogorov-Smirnov, cuja estatística $D$ é a maior diferença entre as proporções acumuladas das duas amostras. Em todas as variáveis e partições, $D$ ficou abaixo de 0,008, o que indica distribuições praticamente iguais.
 
@@ -898,7 +897,7 @@ A subamostragem, porém, altera a proporção das classes no treino, e o viés q
 \subsection{Tratamento do Desbalanceamento}
 \label{sec:desbalanceamento}
 
-Com as fraudes em apenas 0,172\% das transações, o desbalanceamento entre as classes é tratado de formas comuns aos três modelos e de formas próprias de cada um. Em todos eles, a partição estratificada mantém em cada \textit{fold} a proporção de fraudes da base (Seção~\ref{sec:validacao-aninhada}), a validação interna e o teste externo permanecem na proporção real, também na base subamostrada (Seção~\ref{sec:subamostragem}), e a comparação usa a AUPRC no lugar da acurácia, pouco informativa em bases desbalanceadas (Seção~\ref{sec:metricas}). Dentro de cada modelo, o tratamento depende do uso dos rótulos.
+Com as fraudes em apenas 0,172\% das transações, o desbalanceamento entre as classes é tratado de formas comuns aos três modelos e de formas próprias de cada um. Em todos eles, a partição estratificada mantém em cada \textit{fold} a proporção de fraudes da base (Seção~\ref{sec:validacao-aninhada}), a validação e o teste permanecem na proporção real, também na base subamostrada (Seção~\ref{sec:subamostragem}), e a comparação usa a AUPRC no lugar da acurácia, pouco informativa em bases desbalanceadas (Seção~\ref{sec:metricas}). Dentro de cada modelo, o tratamento depende do uso dos rótulos.
 
 O Random Forest e o XGBoost aprendem com os rótulos e podem dar às fraudes, no treinamento, um peso maior que o das transações legítimas. No Random Forest, essa ponderação é controlada pelo hiperparâmetro \textit{class\_weight}, que faz parte da grade e compara o treinamento sem ponderação com o treinamento em que as fraudes e as transações legítimas somam o mesmo peso em cada árvore (Seção~\ref{sec:avaliacao-rf}). No XGBoost, ela é controlada pelo parâmetro \textit{scale\_pos\_weight}, fixado de modo que o treino fique na proporção real das classes (Seção~\ref{sec:avaliacao-xgb}). Como a configuração escolhida para o Random Forest dispensa a ponderação, os dois modelos supervisionados são treinados, nas duas bases, com as classes pesadas na proporção real, a mesma da validação e do teste, e classificam a transação como fraude quando a probabilidade estimada de fraude supera a de transação legítima.
 
@@ -915,7 +914,7 @@ A busca em grade sofre com espaços de busca de alta dimensão, mas costuma ser 
 
 As grades de hiperparâmetros foram definidas a partir das recomendações da literatura para cada algoritmo, de modo a explorar valores em torno das configurações usuais sem tornar a busca inviável.
 
-Nos três modelos, a busca em grade é executada no ciclo interno da validação cruzada aninhada (Seção~\ref{sec:nested}). Em cada uma das cinco rodadas, as combinações da grade são treinadas no treino interno e avaliadas na validação interna, e a de melhor desempenho é indicada. Dentre as cinco combinações indicadas, a de melhor desempenho é selecionada e aplicada a todas as rodadas do ciclo externo, nas quais o modelo é treinado com todo o treino externo e avaliado no teste externo. Em cada rodada, o modelo avaliado é treinado sem as transações do teste. O desempenho é medido pela AUPRC no Random Forest e no XGBoost e pelo DISCO no HDBSCAN*.
+Nos três modelos, a busca em grade é executada no ciclo interno da validação cruzada aninhada (Seção~\ref{sec:nested}). Em cada uma das cinco rodadas, as combinações da grade são treinadas no treino e avaliadas na validação, e a de melhor desempenho é indicada. Dentre as cinco combinações indicadas, a de melhor desempenho é selecionada e aplicada a todas as rodadas do ciclo externo, nas quais o modelo é treinado no treino completo, que reúne o treino e a validação, e avaliado no teste. Em cada rodada, o modelo avaliado é treinado sem as transações do teste. O desempenho é medido pela AUPRC no Random Forest e no XGBoost e pelo DISCO no HDBSCAN*.
 
 \subsection{Escores e Comparação dos Modelos}
 \label{sec:comparacao}
@@ -931,13 +930,13 @@ O Random Forest é treinado com as transações rotuladas do treino, e a sua gra
 
 Por fim, a grade inclui a ponderação das classes, que trata o desbalanceamento no próprio treinamento. Como é construído para minimizar a taxa de erro global, o Random Forest treinado em uma base extremamente desbalanceada tende a privilegiar a predição da classe majoritária, o que costuma resultar em baixa acurácia na classe minoritária \cite{chen2004}. Na ponderação, cada classe recebe um peso, maior na classe minoritária, o que equivale a atribuir um custo maior aos seus erros de classificação. Os pesos entram em dois pontos do algoritmo, no critério de Gini usado para escolher as divisões e na votação de cada folha, em que o voto de cada classe é o seu peso multiplicado pelo número de exemplos dela na folha \cite{chen2004}.
 
-Na grade, o hiperparâmetro \textit{class\_weight} compara o treinamento sem ponderação (None), em que todas as transações têm peso 1, com a ponderação balanceada na amostra de cada árvore (\textit{balanced\_subsample}). Nela, o peso de cada classe é inversamente proporcional à sua frequência na amostra sorteada para a árvore \cite{sklearn2026rf}, de modo que as fraudes e as transações legítimas somam o mesmo peso em cada árvore. Como a base tem cerca de 578 transações legítimas para cada fraude, cada fraude passa a pesar cerca de 578 vezes o peso de uma transação legítima na base completa. Os pesos são calculados em cada amostra, e não uma única vez para todo o treino, porque o número de fraudes varia entre as amostras sorteadas para as árvores, sobretudo nas menores. A ponderação entra na grade, em vez de ser fixada, porque os pesos das classes são um parâmetro de ajuste essencial para o desempenho do modelo \cite{chen2004}, e a AUPRC na validação interna decide entre treinar com ou sem ela. Nas duas bases, a configuração escolhida dispensa a ponderação, que não trouxe ganho de AUPRC (Apêndice~\ref{ap:hiperparametros}).
+Na grade, o hiperparâmetro \textit{class\_weight} compara o treinamento sem ponderação (None), em que todas as transações têm peso 1, com a ponderação balanceada na amostra de cada árvore (\textit{balanced\_subsample}). Nela, o peso de cada classe é inversamente proporcional à sua frequência na amostra sorteada para a árvore \cite{sklearn2026rf}, de modo que as fraudes e as transações legítimas somam o mesmo peso em cada árvore. Como a base tem cerca de 578 transações legítimas para cada fraude, cada fraude passa a pesar cerca de 578 vezes o peso de uma transação legítima na base completa. Os pesos são calculados em cada amostra, e não uma única vez para todo o treino, porque o número de fraudes varia entre as amostras sorteadas para as árvores, sobretudo nas menores. A ponderação entra na grade, em vez de ser fixada, porque os pesos das classes são um parâmetro de ajuste essencial para o desempenho do modelo \cite{chen2004}, e a AUPRC na validação decide entre treinar com ou sem ela. Nas duas bases, a configuração escolhida dispensa a ponderação, que não trouxe ganho de AUPRC (Apêndice~\ref{ap:hiperparametros}).
 
 A grade, a mesma nas duas bases, tem 162 combinações, e os valores de cada hiperparâmetro constam do Quadro~\ref{qua:hiper-rf}, no Apêndice~\ref{ap:hiperparametros}. Na base subamostrada, sem a ponderação das classes, cada transação legítima recebe no treinamento o peso descrito na Seção~\ref{sec:subamostragem}. Com ela, esse peso não é aplicado, pois o scikit-learn multiplica os pesos das classes pelos pesos das transações \cite{sklearn2026rf}, e o peso das legítimas desfaria o equilíbrio entre as classes.
 
 Para cada transação, o Random Forest estima a probabilidade de fraude, que serve de escore. Essa probabilidade é a média das probabilidades estimadas pelas árvores, e a de cada árvore é a fração de transações da classe na folha em que a transação é classificada. A transação é classificada como fraude quando a probabilidade estimada de fraude supera a de transação legítima.
 
-Na validação cruzada aninhada, as 162 combinações são treinadas em cada treino interno e comparadas pela AUPRC na validação interna, e a escolhida pelo procedimento da Seção~\ref{sec:grid-search} é treinada em cada treino externo e avaliada no teste externo correspondente.
+Na validação cruzada aninhada, as 162 combinações são treinadas em cada treino e comparadas pela AUPRC na validação, e a escolhida pelo procedimento da Seção~\ref{sec:grid-search} é treinada em cada treino completo e avaliada no teste correspondente.
 
 \section{Avaliação do XGBoost}
 \label{sec:avaliacao-xgb}
@@ -950,7 +949,7 @@ Na base completa, o parâmetro vale 1, e o treino mantém a proporção real das
 
 Como o XGBoost é treinado com o objetivo de regressão logística para classificação binária, a saída do modelo é a própria probabilidade de fraude, que serve de escore. Como no Random Forest, a transação é classificada como fraude quando essa probabilidade supera a de transação legítima.
 
-Na validação cruzada aninhada, a seleção segue o mesmo procedimento do Random Forest. As 81 combinações são treinadas em cada treino interno e comparadas pela AUPRC na validação interna, e a escolhida é treinada em cada treino externo e avaliada no teste externo correspondente.
+Na validação cruzada aninhada, a seleção segue o mesmo procedimento do Random Forest. As 81 combinações são treinadas em cada treino e comparadas pela AUPRC na validação, e a escolhida é treinada em cada treino completo e avaliada no teste correspondente.
 
 \section{Avaliação do HDBSCAN*}
 \label{sec:avaliacao-hdbscan}
@@ -961,7 +960,7 @@ Ao contrário dos modelos supervisionados, o HDBSCAN* não estima a probabilidad
 
 O HDBSCAN* é ajustado sobre as transações do treino, sem os rótulos e sem as duplicatas (Seção~\ref{sec:preprocessamento}), com três distâncias entre as transações, a euclidiana e a de Mahalanobis (Seção~\ref{sec:mahalanobis}) com a covariância empírica e com a covariância robusta do MCD. Nas duas de Mahalanobis, o centro e a covariância são estimados só com as transações do treino de cada \textit{fold}, sem os rótulos. O MCD é estimado sobre uma amostra aleatória de 30 mil transações do treino, com $h$ igual ao tamanho da amostra, de modo que a estimativa bruta coincide com a empírica e a robustez vem só da repesagem (Seção~\ref{sec:mcd}). Em cada caso, a mesma distância é usada no agrupamento e nos escores descritos a seguir.
 
-A grade de hiperparâmetros varia o número mínimo de pontos, $m_{pts}$, que atua como fator de suavização das estimativas de densidade (Seção~\ref{sec:hdbscan}) e equivale ao número mínimo de pontos do DBSCAN*. Para o DBSCAN, recomenda-se que esse número seja o dobro da dimensão dos dados \cite{schubert2017}, e valores maiores podem melhorar os resultados em bases com muito ruído, muito grandes ou de alta dimensão \cite{schubert2017}. Com as 29 variáveis que os modelos recebem, a recomendação corresponde a 58 pontos. Como a base é grande, com cerca de 182 mil transações em cada treino interno da base completa e 64 mil na subamostrada, a grade parte de um valor próximo a esse e chega a valores bem maiores, com $m_{pts}$ igual a 50, 100, 200 e 300. A mesma grade é usada nas duas bases. Como a base subamostrada mantém cerca de 35\% das transações legítimas, a sua densidade é cerca de 2,84 vezes menor, e os valores de 50 e 100 nela equivalem a cerca de 140 e 280 na base completa, dentro da faixa que a grade cobre. O tamanho mínimo de \textit{cluster}, $m_{clSize}$, atua como um controle adicional e independente da suavização \cite{campello2015} e foi fixado em 50. A grade tem quatro combinações para cada distância e cada base, listadas no Quadro~\ref{qua:hiper-hdbscan}.
+A grade de hiperparâmetros varia o número mínimo de pontos, $m_{pts}$, que atua como fator de suavização das estimativas de densidade (Seção~\ref{sec:hdbscan}) e equivale ao número mínimo de pontos do DBSCAN*. Para o DBSCAN, recomenda-se que esse número seja o dobro da dimensão dos dados \cite{schubert2017}, e valores maiores podem melhorar os resultados em bases com muito ruído, muito grandes ou de alta dimensão \cite{schubert2017}. Com as 29 variáveis que os modelos recebem, a recomendação corresponde a 58 pontos. Como a base é grande, com cerca de 182 mil transações em cada treino da base completa e 64 mil na subamostrada, a grade parte de um valor próximo a esse e chega a valores bem maiores, com $m_{pts}$ igual a 50, 100, 200 e 300. A mesma grade é usada nas duas bases. Como a base subamostrada mantém cerca de 35\% das transações legítimas, a sua densidade é cerca de 2,84 vezes menor, e os valores de 50 e 100 nela equivalem a cerca de 140 e 280 na base completa, dentro da faixa que a grade cobre. O tamanho mínimo de \textit{cluster}, $m_{clSize}$, atua como um controle adicional e independente da suavização \cite{campello2015} e foi fixado em 50. A grade tem quatro combinações para cada distância e cada base, listadas no Quadro~\ref{qua:hiper-hdbscan}.
 
 \subsection{Grau de Anomalia}
 
@@ -1005,9 +1004,9 @@ Como a subamostragem altera a proporção das classes no treino, ela altera tamb
 
 Alguns parâmetros foram calibrados por uma análise exploratória dos resultados de várias grades executadas nos \textit{folds} internos, como a fração de alertas, a faixa da grade de hiperparâmetros e a amostra e a proporção do MCD, além da retirada da variável \texttt{Time} (Seção~\ref{sec:preprocessamento}).
 
-Na validação cruzada aninhada, as quatro combinações de cada distância e base são comparadas pelo DISCO (Seção~\ref{sec:disco}), e a escolhida pelo procedimento da Seção~\ref{sec:grid-search} é ajustada em cada treino externo e avaliada no teste externo correspondente. O índice é calculado sobre o agrupamento obtido no treino interno, com todas as transações e sem os rótulos, de modo que nenhuma informação sobre as fraudes participa da escolha. O número mínimo de pontos da distância núcleo do índice foi fixado em 5, valor que \citeonline{beer2025} usaram em todos os experimentos, já que o desempenho do índice se mostrou pouco sensível a ele.
+Na validação cruzada aninhada, as quatro combinações de cada distância e base são comparadas pelo DISCO (Seção~\ref{sec:disco}), e a escolhida pelo procedimento da Seção~\ref{sec:grid-search} é ajustada em cada treino completo e avaliada no teste correspondente. O índice é calculado sobre o agrupamento obtido no treino, com todas as transações e sem os rótulos, de modo que nenhuma informação sobre as fraudes participa da escolha. O número mínimo de pontos da distância núcleo do índice foi fixado em 5, valor que \citeonline{beer2025} usaram em todos os experimentos, já que o desempenho do índice se mostrou pouco sensível a ele.
 
-Além da AUPRC do grau de anomalia, calcula-se no teste externo a AUPRC de dois escores de referência, o GLOSH sozinho e a distância de cada transação ao centro estimado no treino, medida com a mesma distância do agrupamento. A distância ao centro não depende do agrupamento nem de $m_{pts}$, e a comparação com ela indica o que o HDBSCAN* acrescenta à distância escolhida. Com a covariância robusta, ela é a distância robusta da Seção~\ref{sec:mcd}.
+Além da AUPRC do grau de anomalia, calcula-se no teste a AUPRC de dois escores de referência, o GLOSH sozinho e a distância de cada transação ao centro estimado no treino, medida com a mesma distância do agrupamento. A distância ao centro não depende do agrupamento nem de $m_{pts}$, e a comparação com ela indica o que o HDBSCAN* acrescenta à distância escolhida. Com a covariância robusta, ela é a distância robusta da Seção~\ref{sec:mcd}.
 
 \section{Ambiente de Execução e Bibliotecas}
 
@@ -1016,13 +1015,13 @@ O desenvolvimento foi realizado na linguagem Python, com a biblioteca scikit-lea
 \chapter{Resultados e Discussão}
 \label{cap:resultados}
 
-Esta seção apresenta e discute o desempenho dos três modelos no teste externo da validação cruzada aninhada, nas bases completa e subamostrada. O HDBSCAN* é avaliado com as três distâncias descritas na Seção~\ref{sec:avaliacao-hdbscan}, e cada combinação de modelo e base tem cinco resultados, um em cada rodada externa. As configurações aplicadas pelos modelos, escolhidas no ciclo interno, são apresentadas no Apêndice~\ref{ap:hiperparametros}.
+Esta seção apresenta e discute o desempenho dos três modelos no teste da validação cruzada aninhada, nas bases completa e subamostrada. O HDBSCAN* é avaliado com as três distâncias descritas na Seção~\ref{sec:avaliacao-hdbscan}, e cada combinação de modelo e base tem cinco resultados, um em cada rodada externa. As configurações aplicadas pelos modelos, escolhidas no ciclo interno, são apresentadas no Apêndice~\ref{ap:hiperparametros}.
 
 A Tabela~\ref{tab:resultados} reúne a média e o desvio padrão das métricas nas cinco rodadas, e a Figura~\ref{fig:boxplots} mostra a distribuição dessas métricas entre as rodadas.
 
 \begin{table}[!htbp]
     \centering
-    \caption{Média e desvio padrão das métricas de cada modelo no teste externo das cinco rodadas. A melhor média de cada métrica em cada base é mostrada em negrito.}
+    \caption{Média e desvio padrão das métricas de cada modelo no teste das cinco rodadas. A melhor média de cada métrica em cada base é mostrada em negrito.}
     \label{tab:resultados}
     \vspace{2mm}
     \small
@@ -1051,7 +1050,7 @@ A Tabela~\ref{tab:resultados} reúne a média e o desvio padrão das métricas n
 
 \begin{figure}[!htbp]
     \centering
-    \caption{\textit{Boxplots} das métricas de cada modelo no teste externo das cinco rodadas, na base (a) completa e (b) subamostrada. Cada caixa vai do primeiro ao terceiro quartil, com a mediana marcada, e as hastes vão do menor ao maior valor entre as rodadas.}
+    \caption{\textit{Boxplots} das métricas de cada modelo no teste das cinco rodadas, na base (a) completa e (b) subamostrada. Cada caixa vai do primeiro ao terceiro quartil, com a mediana marcada, e as hastes vão do menor ao maior valor entre as rodadas.}
     \label{fig:boxplots}
     \includegraphics[width=\textwidth]{01-outer-metrics-full.pdf}
     \par\vspace{3mm}
@@ -1062,11 +1061,11 @@ A Tabela~\ref{tab:resultados} reúne a média e o desvio padrão das métricas n
 
 Os modelos supervisionados obtêm os melhores resultados em todas as métricas, com desempenho semelhante entre o Random Forest e o XGBoost e pouca variação entre as rodadas. Entre as distâncias do HDBSCAN*, a de Mahalanobis com a covariância do MCD se destaca. Sem o uso de rótulos, ela alcança uma AUPRC inferior à dos supervisionados, mas cerca de três vezes maior que as obtidas com as distâncias euclidiana e de Mahalanobis empírica na base completa. As três distâncias, ainda assim, ficam entre cerca de 50 e 140 vezes acima da AUPRC esperada para uma ordenação aleatória, de 0,0017, igual à proporção de fraudes na base (Seção~\ref{sec:ap}). Nas métricas que dependem do limiar, o HDBSCAN* com MCD alcança revocação semelhante à dos supervisionados, e a diferença se concentra na precisão.
 
-A Tabela~\ref{tab:alertas} apresenta o número de alertas, de verdadeiros positivos (VP), de falsos positivos (FP) e de falsos negativos (FN) de cada modelo, somados nos cinco testes externos, que juntos cobrem todas as transações da base.
+A Tabela~\ref{tab:alertas} apresenta o número de alertas, de verdadeiros positivos (VP), de falsos positivos (FP) e de falsos negativos (FN) de cada modelo, somados nos cinco testes, que juntos cobrem todas as transações da base.
 
 \begin{table}[!htbp]
     \centering
-    \caption{Alertas, verdadeiros positivos (VP), falsos positivos (FP) e falsos negativos (FN) de cada modelo, somados nos testes externos das cinco rodadas, que cobrem as 284.807 transações e as 492 fraudes da base.}
+    \caption{Alertas, verdadeiros positivos (VP), falsos positivos (FP) e falsos negativos (FN) de cada modelo, somados nos testes das cinco rodadas, que cobrem as 284.807 transações e as 492 fraudes da base.}
     \label{tab:alertas}
     \vspace{2mm}
     \small
@@ -1097,11 +1096,11 @@ Com a fração de alertas adotada, próxima da proporção de fraudes na base (S
 
 A subamostragem pouco altera a AUPRC dos modelos supervisionados e a do HDBSCAN* com MCD. Nos supervisionados, ela aumenta o número de alertas, o que troca parte da precisão por revocação, sobretudo no Random Forest. No HDBSCAN*, ela reduz o desempenho com a distância euclidiana e, principalmente, com a de Mahalanobis empírica, cujos alertas passam a ser quase todos falsos positivos. Esse comportamento é compatível com o efeito de mascaramento (Seção~\ref{sec:cov-empirica}). Como todas as fraudes do treino são mantidas, a subamostragem aumenta a sua proporção e, com ela, a sua influência sobre a covariância empírica, o que tende a reduzir as distâncias de Mahalanobis das próprias fraudes. A covariância do MCD, estimada a partir do núcleo dos dados (Seção~\ref{sec:mcd}), não sofre esse efeito, e o HDBSCAN* com essa distância mantém o desempenho nas duas bases.
 
-A Tabela~\ref{tab:kappa} compara a acurácia, o coeficiente Kappa (Seção~\ref{sec:kappa}) e a pontuação F1 de cada modelo, calculados com as classes atribuídas pela regra de decisão. Os verdadeiros negativos de cada teste externo, ausentes da Tabela~\ref{tab:alertas}, correspondem às transações do teste que não entram nas demais contagens.
+A Tabela~\ref{tab:kappa} compara a acurácia, o coeficiente Kappa (Seção~\ref{sec:kappa}) e a pontuação F1 de cada modelo, calculados com as classes atribuídas pela regra de decisão. Os verdadeiros negativos de cada teste, ausentes da Tabela~\ref{tab:alertas}, correspondem às transações do teste que não entram nas demais contagens.
 
 \begin{table}[!htbp]
     \centering
-    \caption{Média e desvio padrão da acurácia, do coeficiente Kappa e da pontuação F1 de cada modelo no teste externo das cinco rodadas, com a acurácia em quatro casas decimais. A melhor média de cada métrica em cada base é mostrada em negrito.}
+    \caption{Média e desvio padrão da acurácia, do coeficiente Kappa e da pontuação F1 de cada modelo no teste das cinco rodadas, com a acurácia em quatro casas decimais. A melhor média de cada métrica em cada base é mostrada em negrito.}
     \label{tab:kappa}
     \vspace{2mm}
     \small
@@ -1147,7 +1146,7 @@ Para identificar a origem do desempenho do HDBSCAN*, a Tabela~\ref{tab:referenci
 
 \begin{table}[!htbp]
     \centering
-    \caption{Média e desvio padrão da AUPRC do grau de anomalia do HDBSCAN* e dos dois escores de referência no teste externo das cinco rodadas.}
+    \caption{Média e desvio padrão da AUPRC do grau de anomalia do HDBSCAN* e dos dois escores de referência no teste das cinco rodadas.}
     \label{tab:referencias}
     \vspace{2mm}
     \small
