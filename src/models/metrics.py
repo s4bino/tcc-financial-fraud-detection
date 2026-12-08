@@ -711,6 +711,36 @@ def alert_threshold(train_scores, alert_rate, train_labels=None, legitimate_weig
     return np.quantile(train_scores, 1.0 - alert_rate, weights=weights, method="inverted_cdf")
 
 
+def cohen_kappa(tp, fp, fn, tn):
+    """
+    Calcula o Kappa de Cohen da classificação binária a partir da matriz de confusão.
+
+    Objetivo:
+        Toma a matriz de confusão como uma tabela de concordância entre as classes reais e as
+        preditas e desconta da concordância observada, Po, a esperada ao acaso, Pe:
+        κ = (Po - Pe) / (1 - Pe) (YILMAZ; DEMIRHAN, 2023, p. 4, Equação 8 e Tabela 2, sem
+        pesos). Po é a acurácia, e Pe soma, nas duas classes, o produto da proporção da classe
+        entre as reais pela proporção entre as preditas. Em uma base desbalanceada, um modelo
+        que prediz só a classe majoritária tem Po alto, mas Pe igual a Po, e κ = 0. Quando os
+        verdadeiros negativos superam em muito as demais contagens, κ se aproxima da F1.
+
+    Parâmetros:
+        tp, fp, fn, tn (int | np.ndarray | pd.Series): verdadeiros positivos, falsos positivos,
+            falsos negativos e verdadeiros negativos, um valor por fold quando são vetores.
+
+    Retorno:
+        float | np.ndarray | pd.Series: κ, igual a 1 na classificação perfeita e a 0 quando a
+        concordância não passa da esperada ao acaso.
+
+    Exemplo de uso:
+        cohen_kappa(tp=80, fp=20, fn=19, tn=56843)   # ≈ 0,804, perto da F1 de 0,804
+    """
+    n = tp + fp + fn + tn
+    observed = (tp + tn) / n
+    expected = ((tp + fn) * (tp + fp) + (fp + tn) * (fn + tn)) / n**2
+    return (observed - expected) / (1 - expected)
+
+
 MEAN_ROW_LABEL = "Média"
 STD_ROW_LABEL = "Desvio padrão"
 

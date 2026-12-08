@@ -17,6 +17,21 @@ Gerado por `src/analysis/results_analysis.py` a partir das rodadas finais.
 | full | hdbscan_mahalanobis_mcd | 0.708 ± 0.031 | 0.792 ± 0.056 | 0.801 ± 0.011 | 0.796 ± 0.034 |
 | undersampled | hdbscan_mahalanobis_mcd | 0.700 ± 0.031 | 0.794 ± 0.045 | 0.801 ± 0.011 | 0.797 ± 0.027 |
 
+## Teste externo: acurácia, Kappa e F1, com quatro casas
+
+| Base | Modelo | Acurácia | Kappa | F1 | Kappa − F1 |
+|---|---|---|---|---|---|
+| full | rf | 0.9996 ± 0.0001 | 0.8679 ± 0.0161 | 0.8682 ± 0.0161 | -0.0002 |
+| undersampled | rf | 0.9995 ± 0.0001 | 0.8441 ± 0.0178 | 0.8444 ± 0.0178 | -0.0003 |
+| full | xgb | 0.9995 ± 0.0001 | 0.8553 ± 0.0390 | 0.8555 ± 0.0389 | -0.0002 |
+| undersampled | xgb | 0.9995 ± 0.0001 | 0.8605 ± 0.0201 | 0.8607 ± 0.0201 | -0.0002 |
+| full | hdbscan_euclidean | 0.9976 ± 0.0002 | 0.3128 ± 0.0290 | 0.3139 ± 0.0290 | -0.0012 |
+| undersampled | hdbscan_euclidean | 0.9974 ± 0.0003 | 0.2339 ± 0.0111 | 0.2352 ± 0.0110 | -0.0013 |
+| full | hdbscan_mahalanobis | 0.9974 ± 0.0002 | 0.2525 ± 0.0219 | 0.2538 ± 0.0219 | -0.0013 |
+| undersampled | hdbscan_mahalanobis | 0.9971 ± 0.0003 | 0.1189 ± 0.0215 | 0.1203 ± 0.0215 | -0.0014 |
+| full | hdbscan_mahalanobis_mcd | 0.9993 ± 0.0001 | 0.7956 ± 0.0338 | 0.7960 ± 0.0337 | -0.0004 |
+| undersampled | hdbscan_mahalanobis_mcd | 0.9993 ± 0.0001 | 0.7970 ± 0.0275 | 0.7973 ± 0.0275 | -0.0004 |
+
 ## Alertas somados nos cinco testes externos
 
 | Base | Modelo | Alertas | VP | FP | FN |
