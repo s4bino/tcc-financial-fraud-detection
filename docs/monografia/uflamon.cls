@@ -693,7 +693,7 @@
         \textbf{\MakeUppercase\@title}% titulo da monografia
         \ifthenelse{\equal{\@subtitle}{\@empty}}% verifica se tem subtitulo
         {\\}% se nao tiver, so pula a linha
-        {: {\MakeUppercase\@subtitle}} % subtitulo da monografia
+        {:\\{\MakeUppercase\@subtitle}} % subtitulo na linha de baixo, como na folha de rosto
         % escreve título e subtítulo em inglês, caso existam
         \ifthenelse{\equal{\@engtitle}{\@empty}}{}{\\%
         \textbf{\MakeUppercase\@engtitle}% titulo da monografia
@@ -769,14 +769,14 @@
                                                       % nao produza nada
         {\vspace{\stretch{.4}}                        % caso contrario, escreva-o
             \@coorientador \\
-            Co-Orientador
+            Coorientador
         }
         
         \ifthenelse{\equal{\@coorientadora}{\@empty}}{}% se coorientadora nao existir, 
                                                       % nao produza nada
         {\vspace{\stretch{.4}}                        % caso contrario, escreva-a
             \@coorientadora \\
-            Co-Orientadora
+            Coorientadora
         }
         
 
